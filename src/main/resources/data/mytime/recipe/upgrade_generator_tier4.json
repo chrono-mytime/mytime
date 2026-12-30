@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "mytime:generator_tier3"
+    },
+    {
+      "item": "mytime:tier_upgrade_4"
+    }
+  ],
+  "result": {
+    "count": 1,
+    "id": "mytime:generator_tier4"
+  }
+}

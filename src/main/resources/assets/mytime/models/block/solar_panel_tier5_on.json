@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "particle": "mytime:block/solar_panel_tier5_on",
+    "down": "mytime:block/solar_panel_tier5_top_on",
+    "up": "mytime:block/solar_panel_tier5_top_on",
+    "north": "mytime:block/solar_panel_tier5_on",
+    "east": "mytime:block/solar_panel_tier5_on",
+    "south": "mytime:block/solar_panel_tier5_on",
+    "west": "mytime:block/solar_panel_tier5_on"
+  }
+}

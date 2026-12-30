@@ -1,0 +1,25 @@
+{
+  "replace": false,
+  "values": [
+    "mytime:generator_tier1",
+    "mytime:generator_tier2",
+    "mytime:generator_tier3",
+    "mytime:generator_tier4",
+    "mytime:generator_tier5",
+    "mytime:wind_turbine_tier1",
+    "mytime:wind_turbine_tier2",
+    "mytime:wind_turbine_tier3",
+    "mytime:wind_turbine_tier4",
+    "mytime:wind_turbine_tier5",
+    "mytime:solar_panel_tier1",
+    "mytime:solar_panel_tier2",
+    "mytime:solar_panel_tier3",
+    "mytime:solar_panel_tier4",
+    "mytime:solar_panel_tier5",
+    "mytime:energy_storage",
+    "mytime:energy_storage_tier2",
+    "mytime:energy_storage_tier3",
+    "mytime:energy_storage_tier4",
+    "mytime:energy_storage_tier5"
+  ]
+}

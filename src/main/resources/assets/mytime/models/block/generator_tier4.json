@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "particle": "mytime:block/generator_tier4",
+    "down": "mytime:block/generator_tier4_top",
+    "up": "mytime:block/generator_tier4_top",
+    "north": "mytime:block/generator_tier4",
+    "east": "mytime:block/generator_tier4",
+    "south": "mytime:block/generator_tier4",
+    "west": "mytime:block/generator_tier4"
+  }
+}

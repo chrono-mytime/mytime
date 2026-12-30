@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "lit=false": {
+      "model": "mytime:block/wind_turbine_tier1"
+    },
+    "lit=true": {
+      "model": "mytime:block/wind_turbine_tier1_on"
+    }
+  }
+}

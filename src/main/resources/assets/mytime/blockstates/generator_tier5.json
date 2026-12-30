@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "lit=false": {
+      "model": "mytime:block/generator_tier5"
+    },
+    "lit=true": {
+      "model": "mytime:block/generator_tier5_on"
+    }
+  }
+}

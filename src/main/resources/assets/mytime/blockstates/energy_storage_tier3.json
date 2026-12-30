@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "lit=false": {
+      "model": "mytime:block/energy_storage_tier3"
+    },
+    "lit=true": {
+      "model": "mytime:block/energy_storage_tier3_on"
+    }
+  }
+}

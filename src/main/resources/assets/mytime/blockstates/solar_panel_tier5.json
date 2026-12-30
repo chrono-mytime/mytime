@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "lit=false": {
+      "model": "mytime:block/solar_panel_tier5"
+    },
+    "lit=true": {
+      "model": "mytime:block/solar_panel_tier5_on"
+    }
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "particle": "mytime:block/energy_storage",
+    "down": "mytime:block/energy_storage_top",
+    "up": "mytime:block/energy_storage_top",
+    "north": "mytime:block/energy_storage",
+    "east": "mytime:block/energy_storage",
+    "south": "mytime:block/energy_storage",
+    "west": "mytime:block/energy_storage"
+  }
+}

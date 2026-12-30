@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "mytime:wind_turbine_tier4"
+    },
+    {
+      "item": "mytime:tier_upgrade_5"
+    }
+  ],
+  "result": {
+    "count": 1,
+    "id": "mytime:wind_turbine_tier5"
+  }
+}

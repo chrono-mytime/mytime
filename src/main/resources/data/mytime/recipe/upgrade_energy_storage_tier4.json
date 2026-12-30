@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "mytime:energy_storage_tier3"
+    },
+    {
+      "item": "mytime:tier_upgrade_4"
+    }
+  ],
+  "result": {
+    "count": 1,
+    "id": "mytime:energy_storage_tier4"
+  }
+}

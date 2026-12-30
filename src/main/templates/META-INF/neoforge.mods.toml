@@ -1,0 +1,39 @@
+modLoader="javafml"
+loaderVersion="${loader_version_range}"
+license="${mod_license}"
+
+[[mods]]
+modId="${mod_id}"
+version="${mod_version}"
+displayName="${mod_name}"
+authors="MyTime"
+logoFile="logo.png"
+description='''
+My Time - a NeoForge 1.21.1 tech mod centered on FE power.
+- Five generator tiers: 50,000 FE/t at Tier 1, doubling up to 800,000 FE/t at Tier 5.
+- Five wind turbine tiers (25,000 to 400,000 FE/t at wind factor 1.0) with a Mekanism-style four-blade spinning rotor; output scales with height (x0.5 to x2.5), weather (clear/rain/thunder x1.0/x1.25/x1.5) and open sky.
+- Five solar panel tiers (10,000 to 160,000 FE/t at full noon sun); output scales with time of day (0 at night, peak 1.0 at noon), weather (clear/rain/thunder x1.0/x0.6/x0.3) and open sky.
+- Tier upgrades both in place (machine + matching core, contents kept) and by crafting (shapeless machine + core).
+- Stackable upgrade items: up to 32 per slot across 32 slots (1024 max, no machine-wide 32 cap). Every installed upgrade doubles machine speed (2^N); capacity (+25% base storage each), efficiency (+25% output each), I/O and a dedicated speed upgrade are available.
+- Six-sided per-face energy/item/fluid configuration (Mekanism-style panel) on every machine.
+- Five energy storage tiers (1B to 16B FE), charge slots, upgrades, and up to 256 adjacent storage blocks auto-linking into one pooled network.
+- Standard NeoForge Energy (FE) capabilities on every face, compatible with Mekanism, Powah, AE2 (via Energy Acceptor), GTCEu and other FE-based tech mods; an internal 64-bit energy capability lets My Time machines exchange amounts above int max, while external FE reads/calls are clamped to int as usual.
+- Performance: cached upgrade stats (no 32-slot scans per tick), cached open-sky checks (heightmap fast path + whitelist + neighbor invalidation + periodic refresh), cached storage network state with a representative-driven tick, and config-clamped auto I/O.
+- Common config (config/mytime-common.toml): output multipliers for generators/wind/solar, liquid fuel ticks per mB, speed exponent cap, auto I/O limits, sky check interval and storage network max units.
+- Wrench dismantling: right-click any machine with the My Time wrench or a common modded wrench (wrench tags + whitelist of Create/AE2/Thermal/Powah; Mekanism Configurator is intentionally not treated as a wrench) to pick it up with energy, fuel, fluids, upgrades, charge slots, side config and auto I/O preserved in the item; placing it restores everything. Loading sanitizes forged/oversized block entity data.
+- Numeric safety: saturating long conversion and generation caps prevent overflow even at the 2^60 speed cap; internal 64-bit energy storage is bounded and clamped.
+'''
+
+[[dependencies.${mod_id}]]
+modId="neoforge"
+type="required"
+versionRange="[21.1.0,)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.${mod_id}]]
+modId="minecraft"
+type="required"
+versionRange="${minecraft_version_range}"
+ordering="NONE"
+side="BOTH"
