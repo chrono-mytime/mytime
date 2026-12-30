@@ -238,7 +238,7 @@ NeoForge 标准 `IEnergyStorage` 的存储量、容量与单次收发都是 `int
 
 ## 13. 源码与重新构建
 
-源码仓库：https://github.com/2043971267-wu/mytime （每次版本更新自动同步源码与文档；推送后 GitHub Actions 自动构建并在 Actions 页面上传 `mytime-*.jar` 工件，打 `v*` 标签时自动发布 GitHub Release 并附加 JAR）。
+源码仓库：https://github.com/chrono-mytime/mytime （每次版本更新自动同步源码与文档；推送后 GitHub Actions 自动构建并在 Actions 页面上传 `mytime-*.jar` 工件，打 `v*` 标签时自动发布 GitHub Release 并附加 JAR）。
 
 仓库只保存文本源文件，PNG 贴图与 GameTest 结构模板由脚本还原（`tools/generate_assets.py`、`tools/restore_structure_nbt.py`）：
 
