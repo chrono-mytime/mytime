@@ -1,0 +1,14 @@
+# 更新历史 — 我的时间 (My Time)（ai助力开发）
+
+本文件记录各版本发布历史概要；每个版本的完整独立说明见 `versions/vX.Y.Z.md`，构建产物见对应 GitHub Release。
+
+| 版本 | 发布时间 | 概要 | 完整说明 | GitHub Release |
+|---|---|---|---|---|
+| v1.5.1 | 2026-12-30 | 修复发电机输出倍率只改显示不改实际发电（并接入每 tick 硬上限）、修复太阳能板推电邻居排除列表、补齐四类方块实体更新数据同步；37 项 GameTest 通过 | [v1.5.1.md](versions/v1.5.1.md) | [v1.5.1](https://github.com/chrono-mytime/mytime/releases/tag/v1.5.1) |
+| v1.5.0 | 2026-12-30 | 扳手识别排除 Mekanism Configurator、2^60 倍速饱和防溢出、BLOCK_ENTITY_DATA 加载校验与持久字段隔离、储电器本台电量显示、新增配置项；35 项 GameTest 通过 | [v1.5.0.md](versions/v1.5.0.md) | [v1.5.0](https://github.com/chrono-mytime/mytime/releases/tag/v1.5.0) |
+| v1.4.0 | 2026-12-30 | 新增拆卸扳手（保留机器数据）及各类机器扳手拆卸/放置还原；33 项 GameTest 通过 | [v1.4.0.md](versions/v1.4.0.md) | [v1.4.0](https://github.com/chrono-mytime/mytime/releases/tag/v1.4.0) |
+| v1.3.1 | 2026-12-30 | 修复风力发电机非整格模型导致相邻方块面被剔除（不可见）的问题；31 项 GameTest 通过 | [v1.3.1.md](versions/v1.3.1.md) | [v1.3.1](https://github.com/chrono-mytime/mytime/releases/tag/v1.3.1) |
+| v1.3.0 | 2026-12-29 | 性能与兼容加固：露天判定缓存与白名单、插件统计缓存、储电器并网缓存、64 位内部能量能力、自动 I/O 限流、配置项等；30 项 GameTest 通过 | [v1.3.0.md](versions/v1.3.0.md) | [v1.3.0](https://github.com/chrono-mytime/mytime/releases/tag/v1.3.0) |
+| v1.2.0 | 2026-12-29 | 取消全机 32 插件上限（32 槽×32）、风力发电机改为带旋转扇叶造型、新增五级太阳能板 | [v1.2.0.md](versions/v1.2.0.md) | [v1.2.0](https://github.com/chrono-mytime/mytime/releases/tag/v1.2.0) |
+| v1.1.0 | 2026-12-29 | 新增五级风力发电机、合成升阶、插件可堆叠（每装 1 个插件速度 ×2）、六面输入输出配置、五级储电器与并网扩容 | [v1.1.0.md](versions/v1.1.0.md) | [v1.1.0](https://github.com/chrono-mytime/mytime/releases/tag/v1.1.0) |
+| v1.0.0 | 2026-12-28 | 首个版本：五级燃料发电机、插件、固/液体燃料、六面 FE 能力、储电器 | [v1.0.0.md](versions/v1.0.0.md) | [v1.0.0](https://github.com/chrono-mytime/mytime/releases/tag/v1.0.0) |

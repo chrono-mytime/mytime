@@ -13,7 +13,7 @@
 
 ## 0. 版本说明
 
-当前版本 **v1.5.1** 的更新说明见 [versions/v1.5.1.md](versions/v1.5.1.md)。每个版本独立一份文档，历史版本与索引见 [versions/INDEX.md](versions/INDEX.md)。
+当前版本 **v1.5.1** 的更新说明见 [versions/v1.5.1.md](versions/v1.5.1.md)。每个版本独立一份文档；完整更新历史见 [HISTORY.md](HISTORY.md)，各版本文档索引见 [versions/INDEX.md](versions/INDEX.md)。
 
 ---
 
