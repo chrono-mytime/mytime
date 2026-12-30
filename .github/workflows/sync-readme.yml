@@ -1,0 +1,44 @@
+name: Sync README URL
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Skip when README already uses the new owner
+        id: check
+        run: |
+          if grep -q "chrono-mytime/mytime" README.md; then
+            echo "done=1" >> "$GITHUB_OUTPUT"
+          else
+            echo "done=0" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Download and extract README
+        if: steps.check.outputs.done == '0'
+        run: |
+          set -e
+          curl -fsSL "https://aka.doubaocdn.com/s/91j8hF5qwR" -o /tmp/readme.zip
+          unzip -q -o /tmp/readme.zip -d .
+      - name: Commit and push
+        if: steps.check.outputs.done == '0'
+        run: |
+          set -e
+          git config user.name "chrono-mytime"
+          git config user.email "2043971267@qq.com"
+          git add README.md
+          if git diff --cached --quiet; then
+            echo "Nothing to commit"
+          else
+            git commit -m "Update repository URL to github.com/chrono-mytime/mytime [skip ci]"
+            git push
+          fi
