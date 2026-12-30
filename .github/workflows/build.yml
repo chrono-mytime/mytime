@@ -43,7 +43,7 @@ jobs:
         with:
           tag_name: v${{ steps.version.outputs.version }}
           name: 我的时间 (My Time) v${{ steps.version.outputs.version }}
-          body_path: CHANGELOG.md
+          body_path: versions/v${{ steps.version.outputs.version }}.md
           files: build/libs/mytime-*.jar
           overwrite_files: true
           make_latest: true
