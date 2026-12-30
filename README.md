@@ -1,4 +1,4 @@
-# 我的时间 (My Time) — Minecraft 1.21.1 NeoForge 模组 v1.5.1 （由ai助力开发）
+# 我的时间 (My Time) — Minecraft 1.21.1 NeoForge 模组 v1.5.1
 
 一个围绕 FE 电力的科技模组：五级燃料发电机、五级风力发电机（带旋转扇叶）、五级太阳能板、可堆叠升级插件（每装 1 个插件，速度 ×2，直到插槽堆满）、逐面输入/输出面配置（参考 Mekanism）、五级储电器与多台并联扩容，以及标准 FE 能力兼容。
 
@@ -11,56 +11,9 @@
 
 ---
 
-## 0. v1.5.1 修复（根据逐文件静态审查）
+## 0. 版本说明
 
-- **修复 `generatorOutputMultiplier` 只改显示不改实际发电**：燃料发电机 `serverTick` 现在直接用 `getGenerationRateExact()`（已含 `generatorOutputMultiplier`、速度倍率与 `balance.maxGeneratedFePerTick` 上限），按 `fePerRawTick = baseRate × 效率 × 配置倍率` 反算本 tick 消耗的燃料 tick，使 GUI 显示与实际入账一致；配置上限/背包剩余空间/燃料不足时按实际产量成比例扣燃料。T1 配置 2.0 实测每 tick 入账 100,000 FE，上限设为 30,000 时实测每 tick 入账 30,000 FE（GameTest 覆盖）。
-- **修复太阳能板 `pushEnergy` 邻居排除列表复制错误**：`SolarPanelBlockEntity` 原来误写成两次 `SolarPanelBlockEntity`、漏了 `WindTurbineBlockEntity`，现在与发电机/风机一样排除全部四类自家机器，不再把电灌进相邻风机/发电机等内部缓存。
-- **补齐方块实体更新同步**：四个方块实体均覆写 `getUpdateTag(HolderLookup.Provider)`（返回 `saveWithoutMetadata`）与 `getUpdatePacket()`（返回 `ClientboundBlockEntityDataPacket.create(this)`），`handleSideButton`、升阶、`upgradeToTier` 等处的 `sendBlockUpdated` 现在会真正同步持久字段到客户端。
-- **清理注释与常量**：`getSpeedMultiplier()` 注释从“Capped at 2^30”改为实际规则（受 `Config.SPEED_EXPONENT_CAP` 限制，默认 60，硬上限常量 `MAX_SPEED_EXPONENT = 60`），四个方块实体的速度指数缓存统一使用 `min(配置上限, MAX_SPEED_EXPONENT)`。
-- **新增测试**：`generatorOutputMultiplierAndCapAffectOutput`、`blockEntityUpdatePacketsAreProvided`，共 **37 项** GameTest 通过。
-
-## 0.1 v1.5.0 修复与加固（根据审查）
-
-- **Mekanism Configurator 不再被误识别为扳手**：移除 `configurator` 子串匹配。识别规则改为：通用扳手标签（`c:tools/wrench` / `c:tools/wrenches` / `forge:tools/wrench`）+ 明确白名单（Create、AE2、Thermal、Powah）+ 物品 ID 为 `wrench` / `*_wrench` / `wrench_*`。Mekanism Configurator 不在白名单也不在标签中，会保持它自己的配置右键行为。（未逐个安装第三方模组实测，按标签/ID 匹配并在 GameTest 中验证了 ID 规则。）
-- **2^60 倍速不再溢出**：新增饱和数学工具（`SafeMath`）：所有 double→long 转换、发电量累加、储电器电量求和都做饱和截断；发电量新增配置上限 `balance.maxGeneratedFePerTick`（默认 `Long.MAX_VALUE`，即不额外限制）；储电器传输上限截断到 2⁶⁰（精确可表示的 long 上限 1,152,921,504,606,846,976），`receiveEnergy(Long.MAX_VALUE)` / `extractEnergy(Long.MAX_VALUE)` 在 2⁶⁰ 速度下不产生负数或回绕（GameTest 覆盖）。
-- **BLOCK_ENTITY_DATA 还原数据校验与持久字段隔离**：存档/NBT 只写入持久字段（电量、燃料/燃烧进度、物品栏、液罐、面配置、自动 I/O 等）；天空缓存、网络 `NetworkState`、升级统计缓存、输出游标、转子角度等临时字段从不进入 NBT，加载时重新计算。加载时对所有来源（存档、扳手物品、伪造 `/give ... [block_entity_data=...]`）统一校验：非法燃料/升级/充能物品清空，超量堆叠裁剪到槽位上限（插件 32、充电槽 1、普通槽 64），非法液体清空，电量 clamp 到容量，燃烧时间限制在合理范围；储电器的电量 clamp 移到刷新插件缓存之后（修复带容量插件拆装时可能提前截断的问题）。
-- **扳手右键优先级明确**：`扳手拆卸 > 升阶核心 > 流体容器加注 > 打开 GUI`。拆卸逻辑在方块自身的 `useItemOn` 中执行，发生在其他模组 `Item#useOn` 之前，识别为扳手时直接 `CONSUME`，不会被其他模组扳手的 `useOn` 抢占；新增配置 `wrench.requireSneak`（默认 false；设为 true 时必须潜行才拆卸，普通右键仍打开 GUI）。
-- **储电器界面同时显示“本台电量/本台容量”**（左卡第三行，如“本台 500M / 1B”）与网络总量；鼠标提示说明分配策略：并网时充入按成员顺序填充、抽出按成员顺序扣减；代表节点所在区块卸载时其 `setRemoved` 会使网络版本失效，剩余成员在下一次查询自动选新的最小坐标代表节点接管（加载回来后自动重新加入）。
-- **新增配置项**：`performance.networkTickInterval`（并网代表节点充电/推电执行间隔，默认 1）、`balance.maxGeneratedFePerTick`（默认 Long.MAX_VALUE）、`wrench.requireSneak`（默认 false）。
-- **新增测试**：`hugeSpeedDoesNotOverflow`（2⁶⁰ 速度下 T5 发电机发电不越界、T5 储电器长能力充放 Long.MAX_VALUE 不回绕）、`forgedBlockEntityDataIsSanitized`（伪造超大电量/99 堆叠/非法物品/水液体的空 Generator 与储电器放置后全部被裁剪或清空）、扳手识别白名单与 `requireSneak` 测试；共 **35 项** GameTest 通过。
-
-## 0.2 v1.4.0 新增：扳手拆卸
-
-- 新增 **拆卸扳手（My Time Wrench）**：右键任意本模组机器（发电机 / 风力发电机 / 太阳能板 / 储电器）即可整台拆下，**保留电量、固体/液体燃料、副产物、全部插件、充电槽物品、面配置与自动 I/O 开关**；重新放置时自动还原（使用原版 `BLOCK_ENTITY_DATA` 组件，潜行或不潜行均可）。
-- 也兼容常见模组扳手：识别通用扳手标签 `c:tools/wrench`、`c:tools/wrenches`、`forge:tools/wrench`，通用扳手标签 + 白名单（Create 扳手、AE2 扳手、Thermal Yeta Wrench、Powah Wrench）以及 ID 为 `wrench` / `*_wrench` 的物品；**不包含 Mekanism Configurator**（详见 v1.5.0）。
-- 扳手拆卸不会产生普通掉落物、不触发储电器拆机电量转移（电量随物品带走，不复制不丢失）；背包满时掉落在原地。
-- 拆卸扳手配方：` I ` / `IGI` / ` I `（4 铁锭 + 1 金锭），创造物品栏“我的时间”页签可找到。
-- 新增 2 项 GameTest：发电机/太阳能板扳手拆卸→放置还原（电量、燃料、液体、插件、面配置、自动 I/O），储电器拆卸保留各自电量且总和不变（共 **33 项测试**）。
-
-## 0.3 v1.3.1 修复
-
-- **风力发电机不再遮挡相邻方块的面**：风机模型只有塔架/机舱（非完整立方体），此前方块属性默认可遮挡（`canOcclude`），导致紧贴风机的相邻方块朝向风机的面被剔除，出现“看不见其他面方块 / 透出天空”的洞。现在风机方块设置 `noOcclusion()`，并新增与模型匹配的小型 `VoxelShape`（底座 + 塔架 + 机舱，不到 1 格高），空着的角落可以直接看穿并对准/放置后面的方块；发电机/太阳能板/储电器仍是完整方块，行为不变。
-- 新增 GameTest：风机方块不遮挡邻居、碰撞/选中形状最高 0.875 格，完整方块机器仍正常遮挡（共 31 项测试）。
-
-## 0.4 v1.3.0 更新摘要（性能、兼容与安全性优化）
-
-- **性能**
-  - 露天判定不再每 tick 从下扫到世界顶：先用高度图 O(1) 快速判断，只有上方有方块时才逐格检查；结果按台缓存，**相邻方块变化立即失效**，另有可配置的定期兜底刷新（默认 40 tick，`skyCheckIntervalTicks`）。
-  - 露天规则明确为白名单：**空气、屏障、玻璃/染色玻璃（`#minecraft:impermeable`）、树叶（`#minecraft:leaves`）、任何含流体的方块算透明**；石头、泥土、木板等实心方块算遮挡。
-  - 四类机器的插件统计（各类型数量、总数、速度倍率、容量/效率倍率）全部缓存，**只在物品栏变化时重算**，不再每 tick 遍历 32 槽。
-  - 储电器并联网络改为 **缓存的 `NetworkState`**（代表节点 = 坐标最小的储电器，含成员表、总容量、总电量），只在网络版本变化（放置/拆除/加载/卸载/升阶/插件变化）时重建；**每 tick 只由代表节点统一执行全网络的充电与推电**，256 台不再产生 256 倍重复工作。
-  - 自动 I/O 每次搬运数量由配置封顶（默认每次 64 个物品 / 8,000 mB 液体），极高 I/O 插件不再瞬间抽空箱子；目标容器满时物品留在机器内（测试验证不丢物品）。
-  - 极端速度倍率下每 tick 最多消耗当前这一份燃料，多余燃烧时间按剩余容量截断，不会循环跳过燃料槽。
-- **兼容与正确性**
-  - 新增模组内部 **64 位能量能力**（`mytime:long_energy`）：发电机/风机/太阳能板向储电器推电、储电器网络充放优先使用它，可正常处理 **超过 2,147,483,647 FE** 的容量与传输；标准 FE（`IEnergyStorage`）仍是 32 位，对外读/写按 int 上限截断（工具提示与下文均已说明）。
-  - 储电器并网只统计**已加载区块内**的连通储电器；拆块/卸载区块会自动断开并在加载时自动重连（每台各自保存自己的电量，总电量由成员求和，不复制不丢失）。
-  - **超过并网上限（默认 256 台）的储电器保持完全独立**（各自成单台网络），不会再出现“部分合并”的歧义。
-  - 拆除储电器只转移“被拆那台自己”的电量给仍有空余容量的成员，超出部分截断到剩余容量（修复拆机时重复转移电量的边界问题）。
-  - **默认面配置**：发电机、风力发电机、太阳能板的能量面默认 **输出（OUT）**；储电器默认双向；发电机的物品/流体面默认双向。
-  - 面配置按钮增加机器通道校验：风机/太阳能拒绝物品、流体通道按钮，储电器拒绝流体通道按钮，越界按钮 ID 一律拒绝（GameTest 覆盖）。
-  - GUI 速度提示在达到封顶时追加“**（已达上限）/ (capped)**”；数字格式化新增 P / E 后缀。
-  - 储电器界面放入不接受的插件（如效率插件）会在动作栏提示“储电器只接受容量 / 速度插件”。
-- **配置项**（`config/mytime-common.toml`，首次启动生成）：发电机/风机/太阳能输出倍率、液体燃料每 mB 燃烧 tick、速度指数上限、自动 I/O 物品/液体上限、天空刷新间隔、储电器并网上限，见下方“配置”章节。
+当前版本 **v1.5.1** 的更新说明见 [versions/v1.5.1.md](versions/v1.5.1.md)。每个版本独立一份文档，历史版本与索引见 [versions/INDEX.md](versions/INDEX.md)。
 
 ---
 
