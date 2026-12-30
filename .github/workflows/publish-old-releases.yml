@@ -1,0 +1,39 @@
+name: Publish historical releases
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download historical JAR bundle
+        run: |
+          set -e
+          curl -fsSL "https://aka.doubaocdn.com/s/WU8n69UdmX" -o /tmp/jars.zip
+          mkdir -p /tmp/jars
+          unzip -q -o /tmp/jars.zip -d /tmp/jars
+          ls -lh /tmp/jars
+      - name: Create releases for historical versions
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          for v in v1.0.0 v1.1.0 v1.2.0 v1.3.0 v1.3.1 v1.4.0 v1.5.0; do
+            ver="${v#v}"
+            jar="/tmp/jars/mytime-1.21.1-neoforge-${ver}.jar"
+            if gh release view "$v" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+              echo "Release $v already exists, skipping"
+              continue
+            fi
+            gh release create "$v" "$jar" --repo "$GITHUB_REPOSITORY" --title "我的时间 (My Time) $v" --notes-file "versions/${v}.md" --target main
+            echo "Published $v"
+          done
+          gh api -X PATCH "repos/$GITHUB_REPOSITORY/releases/tags/v1.5.1" -f make_latest=true >/dev/null
+          echo "v1.5.1 remains the latest release"
