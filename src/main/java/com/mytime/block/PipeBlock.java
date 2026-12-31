@@ -3,6 +3,7 @@ package com.mytime.block;
 import com.mojang.serialization.MapCodec;
 import com.mytime.ModBlockEntities;
 import com.mytime.item.TierUpgradeItem;
+import com.mytime.util.ChemicalCompat;
 import com.mytime.util.WrenchDismantle;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -36,6 +37,7 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import net.neoforged.neoforge.capabilities.Capabilities;
 import org.jetbrains.annotations.Nullable;
 
 public class PipeBlock extends BaseEntityBlock {
@@ -96,14 +98,35 @@ public class PipeBlock extends BaseEntityBlock {
         };
     }
 
-    public static boolean canConnectTo(BlockState state) {
-        return state.getBlock() instanceof PipeBlock;
+    /** A duct renders an arm toward another duct or toward any block exposing a supported capability. */
+    public static boolean canConnectTo(BlockGetter level, BlockPos pos, Direction dir, BlockState neighborState) {
+        if (neighborState.getBlock() instanceof PipeBlock) {
+            return true;
+        }
+        if (neighborState.isAir()) {
+            return false;
+        }
+        if (level instanceof Level actualLevel) {
+            BlockPos neighborPos = pos.relative(dir);
+            Direction side = dir.getOpposite();
+            if (actualLevel.getCapability(Capabilities.EnergyStorage.BLOCK, neighborPos, side) != null) {
+                return true;
+            }
+            if (actualLevel.getCapability(Capabilities.ItemHandler.BLOCK, neighborPos, side) != null) {
+                return true;
+            }
+            if (actualLevel.getCapability(Capabilities.FluidHandler.BLOCK, neighborPos, side) != null) {
+                return true;
+            }
+            return ChemicalCompat.canConnect(actualLevel, neighborPos, side);
+        }
+        return false;
     }
 
-    private static BlockState updatedConnections(BlockState state, LevelAccessor level, BlockPos pos) {
+    private static BlockState updatedConnections(BlockState state, BlockGetter level, BlockPos pos) {
         BlockState result = state;
         for (Direction dir : Direction.values()) {
-            boolean connected = canConnectTo(level.getBlockState(pos.relative(dir)));
+            boolean connected = canConnectTo(level, pos, dir, level.getBlockState(pos.relative(dir)));
             result = result.setValue(connectionProperty(dir), connected);
         }
         return result;
@@ -120,7 +143,7 @@ public class PipeBlock extends BaseEntityBlock {
     @Override
     public BlockState updateShape(BlockState state, Direction facing, BlockState facingState,
                                   LevelAccessor level, BlockPos currentPos, BlockPos facingPos) {
-        return state.setValue(connectionProperty(facing), canConnectTo(facingState));
+        return state.setValue(connectionProperty(facing), canConnectTo(level, currentPos, facing, facingState));
     }
 
     @Override
@@ -177,16 +200,7 @@ public class PipeBlock extends BaseEntityBlock {
         return createTickerHelper(type, ModBlockEntities.PIPE.get(), PipeBlockEntity::serverTick);
     }
 
-    private static boolean hasAdjacentBlock(Level level, BlockPos pos) {
-        for (Direction dir : Direction.values()) {
-            if (!level.getBlockState(pos.relative(dir)).isAir()) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private static boolean hasPipeNeighbor(BlockState state) {
+    private static boolean hasAnyConnection(BlockState state) {
         for (Direction dir : Direction.values()) {
             if (state.getValue(connectionProperty(dir))) {
                 return true;
@@ -212,7 +226,8 @@ public class PipeBlock extends BaseEntityBlock {
                 return ItemInteractionResult.SUCCESS;
             }
             if (level.getBlockEntity(pos) instanceof PipeBlockEntity pipe) {
-                if (isArmHit(hitResult, pos) || (!hasPipeNeighbor(state) && !hasAdjacentBlock(level, pos))) {
+                // Clicking an arm dismantles; a duct with no arms (no adjacent duct/machine) also dismantles from its core.
+                if (isArmHit(hitResult, pos) || !hasAnyConnection(state)) {
                     if (player instanceof ServerPlayer serverPlayer
                             && WrenchDismantle.tryDismantle(level, pos, serverPlayer)) {
                         return ItemInteractionResult.CONSUME;

@@ -9,6 +9,7 @@ import com.mytime.ModBlocks;
 import com.mytime.ModItems;
 import com.mytime.block.EnergyStorageBlockEntity;
 import com.mytime.block.GeneratorBlockEntity;
+import com.mytime.block.PipeBlock;
 import com.mytime.block.PipeBlockEntity;
 import com.mytime.block.PipeTier;
 import com.mytime.block.SolarPanelBlock;
@@ -48,6 +49,8 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.material.Fluids;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
@@ -1617,6 +1620,65 @@ public final class MyTimeGameTests {
         IItemHandler dst2Inv = level.getCapability(Capabilities.ItemHandler.BLOCK, helper.absolutePos(dst2), Direction.WEST);
         helper.assertTrue(dst2Inv != null && countItem(dst2Inv, Items.OAK_PLANKS) > 0, "Items matching the tag mark should pass");
         helper.assertTrue(dst2Inv != null && countItem(dst2Inv, Items.COBBLESTONE) == 0, "Items not matching the tag mark must be blocked");
+        helper.succeed();
+    }
+
+    @GameTest(templateNamespace = "mytime", template = "empty", timeoutTicks = 100)
+    public static void pipeConnectsToMachinesAndSinglePipeDismantles(GameTestHelper helper) {
+        BlockPos machinePos = new BlockPos(4, 1, 2);
+        BlockPos pipePos = new BlockPos(3, 1, 2);
+        helper.setBlock(machinePos, ModBlocks.GENERATOR_T1.get());
+        helper.setBlock(pipePos, ModBlocks.PIPE_T1.get());
+        BlockState pipeState = helper.getBlockState(pipePos);
+        helper.assertTrue(pipeState.is(ModBlocks.PIPE_T1.get()), "Duct should be placed");
+        helper.assertTrue(pipeState.getValue(PipeBlock.EAST),
+                "A lone duct next to a machine must render a connecting arm toward the machine");
+
+        // Core click with SHIFT+wrench still cycles the clicked face mode (input -> output)
+        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        player.setShiftKeyDown(true);
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.WRENCH.get()));
+        BlockPos absPipe = helper.absolutePos(pipePos);
+        BlockHitResult coreHit = new BlockHitResult(
+                new Vec3(absPipe.getX() + 0.5D, absPipe.getY() + 0.6875D, absPipe.getZ() + 0.5D),
+                Direction.UP, absPipe, false);
+        pipeState.useItemOn(player.getMainHandItem(), helper.getLevel(), player, InteractionHand.MAIN_HAND, coreHit);
+        helper.assertTrue(helper.getBlockState(pipePos).is(ModBlocks.PIPE_T1.get()),
+                "Clicking the core of a connected duct with SHIFT+wrench must cycle face mode, not dismantle it");
+        PipeBlockEntity pipe = helper.getBlockEntity(pipePos);
+        helper.assertTrue(pipe.getSideMode(Direction.UP) == PipeBlockEntity.MODE_OUTPUT,
+                "Core click should cycle the clicked face from INPUT to OUTPUT");
+
+        // Arm click with SHIFT+wrench dismantles even when this is the only duct (no adjacent ducts)
+        BlockHitResult armHit = new BlockHitResult(
+                new Vec3(absPipe.getX() + 0.9D, absPipe.getY() + 0.5D, absPipe.getZ() + 0.5D),
+                Direction.EAST, absPipe, false);
+        helper.getBlockState(pipePos).useItemOn(player.getMainHandItem(), helper.getLevel(), player,
+                InteractionHand.MAIN_HAND, armHit);
+        helper.assertTrue(helper.getBlockState(pipePos).isAir(),
+                "SHIFT+wrench on the machine-side arm of a lone duct must dismantle it");
+        helper.assertTrue(helper.getBlockState(machinePos).is(ModBlocks.GENERATOR_T1.get()),
+                "Dismantling the duct must not remove the adjacent machine");
+        helper.assertTrue(countPlayerItem(player, ModItems.PIPE_T1.get()) == 1,
+                "Dismantled duct item must go into the player inventory");
+
+        // Completely unconnected duct (no arms): core click with SHIFT+wrench dismantles directly
+        BlockPos lonePos = new BlockPos(1, 1, 6);
+        helper.setBlock(lonePos, ModBlocks.PIPE_T1.get());
+        BlockState loneState = helper.getBlockState(lonePos);
+        for (Direction dir : Direction.values()) {
+            helper.assertFalse(loneState.getValue(PipeBlock.connectionProperty(dir)),
+                    "Unconnected duct must not have arms");
+        }
+        ServerPlayer player2 = helper.makeMockServerPlayerInLevel();
+        player2.setShiftKeyDown(true);
+        player2.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.WRENCH.get()));
+        BlockPos absLone = helper.absolutePos(lonePos);
+        BlockHitResult loneHit = new BlockHitResult(new Vec3(absLone.getX() + 0.5D, absLone.getY() + 0.5D, absLone.getZ() + 0.5D),
+                Direction.UP, absLone, false);
+        loneState.useItemOn(player2.getMainHandItem(), helper.getLevel(), player2, InteractionHand.MAIN_HAND, loneHit);
+        helper.assertTrue(helper.getBlockState(lonePos).isAir(),
+                "A duct with no arms must be dismantled by SHIFT+wrench on its core");
         helper.succeed();
     }
 

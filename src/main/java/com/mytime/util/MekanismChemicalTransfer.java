@@ -153,6 +153,17 @@ final class MekanismChemicalTransfer {
         }
     }
 
+    public static boolean hasChemicalHandler(Level level, BlockPos pos, Direction side) {
+        if (!init()) {
+            return false;
+        }
+        try {
+            return getCapability(level, pos, side) != null;
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
     public static void transfer(Level level, List<PipeBlockEntity.Endpoint> inputs,
                                 List<PipeBlockEntity.Endpoint> outputs, long limit) {
         if (!init() || level.isClientSide) {

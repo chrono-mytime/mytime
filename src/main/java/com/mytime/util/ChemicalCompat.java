@@ -1,6 +1,8 @@
 package com.mytime.util;
 
 import com.mytime.block.PipeBlockEntity;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.world.level.Level;
 
 import java.util.List;
@@ -12,6 +14,14 @@ import java.util.List;
  */
 public final class ChemicalCompat {
     private ChemicalCompat() {
+    }
+
+    public static boolean canConnect(Level level, BlockPos neighborPos, Direction side) {
+        try {
+            return MekanismChemicalTransfer.hasChemicalHandler(level, neighborPos, side);
+        } catch (Throwable ignored) {
+            return false;
+        }
     }
 
     public static void transfer(Level level, List<PipeBlockEntity.Endpoint> inputs,
