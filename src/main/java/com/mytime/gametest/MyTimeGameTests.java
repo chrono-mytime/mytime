@@ -1274,6 +1274,8 @@ public final class MyTimeGameTests {
         ServerPlayer player = helper.makeMockServerPlayerInLevel();
         ItemStack wrench = new ItemStack(ModItems.WRENCH.get());
         player.setItemInHand(InteractionHand.MAIN_HAND, wrench);
+        helper.assertTrue(wrench.getItem().doesSneakBypassUse(wrench, helper.getLevel(), helper.absolutePos(pos), player),
+                "Wrench must bypass sneak-use so SHIFT+right-click reaches block useItemOn");
         helper.assertTrue(WrenchDismantle.isWrench(wrench), "Our own wrench must be recognized");
         helper.assertFalse(WrenchDismantle.isWrench(new ItemStack(Items.IRON_PICKAXE)), "A pickaxe is not a wrench");
         helper.assertFalse(WrenchDismantle.isWrenchId(ResourceLocation.fromNamespaceAndPath("mekanism", "configurator")),

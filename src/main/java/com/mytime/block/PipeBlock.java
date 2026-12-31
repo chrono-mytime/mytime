@@ -177,6 +177,15 @@ public class PipeBlock extends BaseEntityBlock {
         return createTickerHelper(type, ModBlockEntities.PIPE.get(), PipeBlockEntity::serverTick);
     }
 
+    private static boolean hasAdjacentBlock(Level level, BlockPos pos) {
+        for (Direction dir : Direction.values()) {
+            if (!level.getBlockState(pos.relative(dir)).isAir()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     private static boolean hasPipeNeighbor(BlockState state) {
         for (Direction dir : Direction.values()) {
             if (state.getValue(connectionProperty(dir))) {
@@ -203,7 +212,7 @@ public class PipeBlock extends BaseEntityBlock {
                 return ItemInteractionResult.SUCCESS;
             }
             if (level.getBlockEntity(pos) instanceof PipeBlockEntity pipe) {
-                if (isArmHit(hitResult, pos) || !hasPipeNeighbor(state)) {
+                if (isArmHit(hitResult, pos) || (!hasPipeNeighbor(state) && !hasAdjacentBlock(level, pos))) {
                     if (player instanceof ServerPlayer serverPlayer
                             && WrenchDismantle.tryDismantle(level, pos, serverPlayer)) {
                         return ItemInteractionResult.CONSUME;

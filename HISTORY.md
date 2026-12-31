@@ -4,6 +4,7 @@
 
 | 版本 | 发布时间 | 概要 | 完整说明 | GitHub Release |
 |---|---|---|---|---|
+| v1.6.3 | 2026-12-31 | 修复扳手潜行+右键失效（WrenchItem 未覆写 doesSneakBypassUse，客户端跳过方块交互导致导管无法切换输出面/无法连接机器/无法拆卸）；细化孤立导管拆卸判定；41 项 GameTest 通过 | [v1.6.3.md](versions/v1.6.3.md) | [v1.6.3](https://github.com/chrono-mytime/mytime/releases/tag/v1.6.3) |
 | v1.6.2 | 2026-12-31 | 精简物品提示：拆卸扳手只保留一行操作说明，升阶核心只保留升级目标与使用方式；41 项 GameTest 全部通过 | [v1.6.2.md](versions/v1.6.2.md) | [v1.6.2](https://github.com/chrono-mytime/mytime/releases/tag/v1.6.2) |
 | v1.6.1 | 2026-12-31 | 导管升阶改为有序合成（8 根同级导管围 1 个升阶核心 → 8 根下一级导管）；已放置导管可用升阶核心右键批量升阶（同级连通最多 8 根，保留面模式/插件/过滤卡）；41 项 GameTest 通过 | [v1.6.1.md](versions/v1.6.1.md) | [v1.6.1](https://github.com/chrono-mytime/mytime/releases/tag/v1.6.1) |
 | v1.6.0 | 2026-12-31 | 新增五级多通道导管（能量/物品/液体/化学品，T5 达上限）、过滤卡（5×8 物品/标签标记）、导管速度插件与 GUI；扳手统一改为潜行+右键（导管面模式 输入/输出/无、管臂拆卸）；40 项 GameTest 通过 | [v1.6.0.md](versions/v1.6.0.md) | [v1.6.0](https://github.com/chrono-mytime/mytime/releases/tag/v1.6.0) |
