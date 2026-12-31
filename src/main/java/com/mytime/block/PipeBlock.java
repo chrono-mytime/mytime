@@ -2,6 +2,7 @@ package com.mytime.block;
 
 import com.mojang.serialization.MapCodec;
 import com.mytime.ModBlockEntities;
+import com.mytime.item.TierUpgradeItem;
 import com.mytime.util.WrenchDismantle;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -225,6 +226,9 @@ public class PipeBlock extends BaseEntityBlock {
         if (player.isSecondaryUseActive()) {
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
+        if (stack.getItem() instanceof TierUpgradeItem upgrade) {
+            return tryUpgrade(stack, level, pos, player, upgrade);
+        }
         return openPipeMenu(level, pos, player);
     }
 
@@ -241,6 +245,36 @@ public class PipeBlock extends BaseEntityBlock {
             return InteractionResult.CONSUME;
         }
         return InteractionResult.PASS;
+    }
+
+    private ItemInteractionResult tryUpgrade(ItemStack stack, Level level, BlockPos pos, Player player, TierUpgradeItem upgrade) {
+        if (level.isClientSide) {
+            return ItemInteractionResult.SUCCESS;
+        }
+        if (!(level.getBlockEntity(pos) instanceof PipeBlockEntity pipe)) {
+            return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        }
+        int currentTier = pipe.getTier();
+        int targetTier = upgrade.getTargetTier();
+        if (currentTier >= 5) {
+            player.displayClientMessage(Component.translatable("message.mytime.max_tier").withStyle(ChatFormatting.YELLOW), true);
+            return ItemInteractionResult.CONSUME;
+        }
+        if (targetTier != currentTier + 1) {
+            player.displayClientMessage(Component.translatable("message.mytime.upgrade_wrong_target", currentTier + 1)
+                    .withStyle(ChatFormatting.RED), true);
+            return ItemInteractionResult.CONSUME;
+        }
+        int upgraded = PipeBlockEntity.upgradeNetwork(level, pos, targetTier);
+        if (upgraded > 0) {
+            if (!player.getAbilities().instabuild) {
+                stack.shrink(1);
+            }
+            player.displayClientMessage(Component.translatable("message.mytime.pipe_upgraded", upgraded, targetTier)
+                    .withStyle(ChatFormatting.GREEN), true);
+            level.playSound(null, pos, SoundEvents.ANVIL_USE, SoundSource.BLOCKS, 0.8F, 1.2F);
+        }
+        return ItemInteractionResult.CONSUME;
     }
 
     private ItemInteractionResult openPipeMenu(Level level, BlockPos pos, Player player) {

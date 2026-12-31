@@ -367,6 +367,87 @@ public class PipeBlockEntity extends BlockEntity implements Dismantlable, MenuPr
     // Dismantle / drops / NBT
     // ---------------------------------------------------------------------
 
+    /** Upgrades this duct to the next tier, keeping face modes, speed upgrades and filter card. */
+    public boolean upgradeToTier(int targetTier) {
+        if (level == null || level.isClientSide) {
+            return false;
+        }
+        BlockState oldState = getBlockState();
+        if (!(oldState.getBlock() instanceof PipeBlock oldPipe)) {
+            return false;
+        }
+        int currentTier = oldPipe.getTier();
+        if (currentTier >= 5 || targetTier != currentTier + 1) {
+            return false;
+        }
+        BlockState newState = ModBlocks.pipe(targetTier).get().defaultBlockState();
+        for (Direction dir : Direction.values()) {
+            newState = newState.setValue(PipeBlock.connectionProperty(dir), oldState.getValue(PipeBlock.connectionProperty(dir)));
+        }
+        byte[] modesCopy = sideModes.clone();
+        CompoundTag inventoryCopy = inventory.serializeNBT(level.registryAccess());
+        boolean wasDismantled = dismantled;
+        dismantled = true; // suppress dropContents in PipeBlock.onRemove
+        if (!level.setBlock(worldPosition, newState, Block.UPDATE_ALL)) {
+            dismantled = wasDismantled;
+            return false;
+        }
+        if (level.getBlockEntity(worldPosition) instanceof PipeBlockEntity upgraded) {
+            System.arraycopy(modesCopy, 0, upgraded.sideModes, 0, modesCopy.length);
+            upgraded.inventory.deserializeNBT(level.registryAccess(), inventoryCopy);
+            upgraded.sanitizeLoadedInventory();
+            upgraded.refreshUpgradeCache();
+            upgraded.setChanged();
+            level.sendBlockUpdated(worldPosition, newState, newState, Block.UPDATE_ALL);
+            invalidateNetwork(level);
+            return true;
+        }
+        return false;
+    }
+
+    /**
+     * Upgrades up to 8 connected ducts of the same tier as {@code start} to targetTier.
+     * Returns the number of upgraded ducts.
+     */
+    public static int upgradeNetwork(Level level, BlockPos start, int targetTier) {
+        if (level.isClientSide || !(level.getBlockEntity(start) instanceof PipeBlockEntity startPipe)) {
+            return 0;
+        }
+        int currentTier = startPipe.getTier();
+        if (currentTier >= 5 || targetTier != currentTier + 1) {
+            return 0;
+        }
+        List<BlockPos> targets = new ArrayList<>();
+        Set<BlockPos> visited = new HashSet<>();
+        ArrayDeque<BlockPos> queue = new ArrayDeque<>();
+        BlockPos startKey = start.immutable();
+        queue.add(startKey);
+        visited.add(startKey);
+        while (!queue.isEmpty() && targets.size() < 8) {
+            BlockPos current = queue.poll();
+            if (level.getBlockEntity(current) instanceof PipeBlockEntity pipe && pipe.getTier() == currentTier) {
+                targets.add(current);
+            }
+            for (Direction dir : Direction.values()) {
+                BlockPos next = current.relative(dir);
+                if (!visited.contains(next) && level.isLoaded(next)
+                        && level.getBlockEntity(next) instanceof PipeBlockEntity neighbor
+                        && neighbor.getTier() == currentTier) {
+                    visited.add(next);
+                    queue.add(next);
+                }
+            }
+        }
+        int upgraded = 0;
+        for (BlockPos target : targets) {
+            if (level.getBlockEntity(target) instanceof PipeBlockEntity pipe && pipe.getTier() == currentTier
+                    && pipe.upgradeToTier(targetTier)) {
+                upgraded++;
+            }
+        }
+        return upgraded;
+    }
+
     @Override
     public void markDismantled() {
         dismantled = true;

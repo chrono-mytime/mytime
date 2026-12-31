@@ -41,6 +41,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.CraftingRecipe;
+import net.minecraft.world.item.crafting.ShapedRecipe;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -1681,6 +1682,59 @@ public final class MyTimeGameTests {
         helper.succeed();
     }
 
+    @GameTest(templateNamespace = "mytime", template = "empty", timeoutTicks = 100)
+    public static void pipeUpgradeCoreBatchUpToEight(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        for (int x = 1; x <= 8; x++) {
+            helper.setBlock(new BlockPos(x, 1, 1), ModBlocks.PIPE_T1.get());
+        }
+        BlockPos ninth = new BlockPos(8, 1, 2);
+        helper.setBlock(ninth, ModBlocks.PIPE_T1.get());
+
+        BlockPos startPos = new BlockPos(1, 1, 1);
+        PipeBlockEntity first = helper.getBlockEntity(startPos);
+        first.setSideMode(Direction.EAST, PipeBlockEntity.MODE_OUTPUT);
+        first.getInventory().setStackInSlot(0, new ItemStack(ModItems.SPEED_UPGRADE.get(), 2));
+        ItemStack filterCard = new ItemStack(ModItems.FILTER_CARD.get());
+        FilterCardData.setTags(filterCard, List.of("minecraft:planks"));
+        first.getInventory().setStackInSlot(PipeBlockEntity.FILTER_SLOT, filterCard);
+
+        // Sanity: wrong target tier does nothing.
+        helper.assertTrue(PipeBlockEntity.upgradeNetwork(level, helper.absolutePos(new BlockPos(1, 1, 1)), 3) == 0,
+                "Tier 1 ducts cannot jump straight to tier 3");
+
+        // Right-click the first duct with a tier-2 core: at most 8 connected tier-1 ducts upgrade, one core is consumed.
+        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        player.getAbilities().instabuild = false;
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.TIER_UPGRADE_2.get(), 1));
+        helper.useBlock(new BlockPos(1, 1, 1), player);
+        int tier2 = 0;
+        int tier1 = 0;
+        for (int x = 1; x <= 8; x++) {
+            if (helper.getBlockState(new BlockPos(x, 1, 1)).is(ModBlocks.PIPE_T2.get())) {
+                tier2++;
+            } else if (helper.getBlockState(new BlockPos(x, 1, 1)).is(ModBlocks.PIPE_T1.get())) {
+                tier1++;
+            }
+        }
+        if (helper.getBlockState(ninth).is(ModBlocks.PIPE_T2.get())) {
+            tier2++;
+        } else if (helper.getBlockState(ninth).is(ModBlocks.PIPE_T1.get())) {
+            tier1++;
+        }
+        helper.assertTrue(tier2 == 8, "A single core must upgrade at most 8 connected ducts, got " + tier2);
+        helper.assertTrue(tier1 == 1, "The 9th connected duct must stay tier 1, got " + tier1);
+        helper.assertTrue(player.getMainHandItem().isEmpty(), "One tier-2 core must be consumed");
+        PipeBlockEntity upgradedFirst = helper.getBlockEntity(startPos);
+        helper.assertTrue(upgradedFirst != null && upgradedFirst.getTier() == 2, "Clicked duct must be tier 2 after upgrade");
+        helper.assertTrue(upgradedFirst.getSideMode(Direction.EAST) == PipeBlockEntity.MODE_OUTPUT,
+                "Duct face modes must survive tier upgrade");
+        helper.assertTrue(upgradedFirst.getSpeedUpgradeCount() == 2, "Duct speed upgrades must survive tier upgrade");
+        helper.assertTrue(FilterCardData.hasFilter(upgradedFirst.getInventory().getStackInSlot(PipeBlockEntity.FILTER_SLOT)),
+                "Duct filter card must survive tier upgrade");
+        helper.succeed();
+    }
+
     private static int countItem(IItemHandler handler, Item item) {
         int count = 0;
         for (int slot = 0; slot < handler.getSlots(); slot++) {
@@ -1777,7 +1831,9 @@ public final class MyTimeGameTests {
                 "upgrade_generator_tier2", "upgrade_generator_tier3", "upgrade_generator_tier4", "upgrade_generator_tier5",
                 "upgrade_wind_turbine_tier2", "upgrade_wind_turbine_tier3", "upgrade_wind_turbine_tier4", "upgrade_wind_turbine_tier5",
                 "upgrade_solar_panel_tier2", "upgrade_solar_panel_tier3", "upgrade_solar_panel_tier4", "upgrade_solar_panel_tier5",
-                "upgrade_energy_storage_tier2", "upgrade_energy_storage_tier3", "upgrade_energy_storage_tier4", "upgrade_energy_storage_tier5"
+                "upgrade_energy_storage_tier2", "upgrade_energy_storage_tier3", "upgrade_energy_storage_tier4", "upgrade_energy_storage_tier5",
+                "pipe_tier1", "filter_card",
+                "upgrade_pipe_tier2", "upgrade_pipe_tier3", "upgrade_pipe_tier4", "upgrade_pipe_tier5"
         };
         for (String name : expected) {
             helper.assertTrue(recipeManager.byKey(ResourceLocation.fromNamespaceAndPath(MyTimeMod.MOD_ID, name)).isPresent(),
@@ -1797,6 +1853,25 @@ public final class MyTimeGameTests {
         CraftingRecipe solarCrafting = (CraftingRecipe) solarRecipe.get().value();
         helper.assertTrue(solarCrafting.getResultItem(helper.getLevel().registryAccess()).is(ModItems.SOLAR_PANEL_T2.get()),
                 "Solar crafting upgrade must produce solar_panel_tier2");
+
+        var pipeRecipeOpt = recipeManager.byKey(ResourceLocation.fromNamespaceAndPath(MyTimeMod.MOD_ID, "upgrade_pipe_tier2"));
+        helper.assertTrue(pipeRecipeOpt.isPresent(), "Missing duct upgrade recipe");
+        CraftingRecipe pipeCrafting = (CraftingRecipe) pipeRecipeOpt.get().value();
+        helper.assertTrue(pipeCrafting instanceof ShapedRecipe, "Duct upgrade recipe must be a shaped recipe");
+        ShapedRecipe pipeShaped = (ShapedRecipe) pipeCrafting;
+        ItemStack pipeResult = pipeShaped.getResultItem(helper.getLevel().registryAccess());
+        helper.assertTrue(pipeResult.is(ModItems.PIPE_T2.get()) && pipeResult.getCount() == 8,
+                "Duct upgrade recipe must yield 8 tier-2 ducts, got " + pipeResult);
+        helper.assertTrue(pipeShaped.getWidth() == 3 && pipeShaped.getHeight() == 3, "Duct recipe must be a 3x3 ring");
+        helper.assertTrue(pipeShaped.getIngredients().get(4).test(new ItemStack(ModItems.TIER_UPGRADE_2.get())),
+                "Center ingredient must be tier_upgrade_2");
+        int ring = 0;
+        for (int i = 0; i < 9; i++) {
+            if (i != 4 && pipeShaped.getIngredients().get(i).test(new ItemStack(ModItems.PIPE_T1.get()))) {
+                ring++;
+            }
+        }
+        helper.assertTrue(ring == 8, "All 8 surrounding ingredients must be tier-1 ducts, got " + ring);
         helper.succeed();
     }
 }

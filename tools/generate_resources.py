@@ -229,6 +229,7 @@ def lang_files():
         "message.mytime.pipe_mode.input": "输入",
         "message.mytime.pipe_mode.output": "输出",
         "message.mytime.pipe_mode.none": "无（不连接）",
+        "message.mytime.pipe_upgraded": "已升级 %s 根导管至 %s 级",
         "gui.mytime.pipe.channels": "通道：能量 · 物品 · 液体 · 化学品（跨模组通用）",
         "gui.mytime.pipe.rates": "每 tick：能量 %s FE · 物品 %s · 液体 %s mB · 化学品 %s mB",
         "gui.mytime.pipe.speed": "速度插件：%s 个（2^%s）",
@@ -248,8 +249,8 @@ def lang_files():
         "tooltip.mytime.wind.factors": "风力系数 = 高度档位（0.5~2.5）× 天气（晴 1.0 / 雨 1.25 / 雷 1.5），顶部被遮挡时为 0",
         "tooltip.mytime.solar.rate": "太阳能发电：基础 %s FE/t（满阳光正午，× 日照系数 × 插件加成）",
         "tooltip.mytime.solar.factors": "日照系数 = 昼夜（正午 1.0、夜晚 0）× 天气（晴 1.0 / 雨 0.6 / 雷 0.3），顶部被遮挡时不发电",
-        "tooltip.mytime.tier_upgrade": "将 %s 级机器升级为 %s 级（发电机 / 风力发电机 / 太阳能板 / 储电器通用）",
-        "tooltip.mytime.tier_upgrade_usage": "手持对机器右键，或在合成台与机器合成；保留电量、燃料、液体与插件",
+        "tooltip.mytime.tier_upgrade": "将 %s 级机器或导管升级为 %s 级（发电机 / 风力发电机 / 太阳能板 / 储电器 / 导管通用）",
+        "tooltip.mytime.tier_upgrade_usage": "手持对机器或导管右键，或在合成台合成；导管一次最多升级 8 根（保留面模式/插件/过滤卡）",
         "tooltip.mytime.capacity_upgrade": "每个：基础储能 +25%（每槽可堆叠 32 个）",
         "tooltip.mytime.efficiency_upgrade": "每个：燃料总发电量 +25%，风力发电机 / 太阳能板输出 +25%",
         "tooltip.mytime.io_upgrade": "每个：每次自动输入/输出 +1 个物品，液体燃料自动输入 +1000 mB",
@@ -400,6 +401,7 @@ def lang_files():
         "message.mytime.pipe_mode.input": "Input",
         "message.mytime.pipe_mode.output": "Output",
         "message.mytime.pipe_mode.none": "None (disconnected)",
+        "message.mytime.pipe_upgraded": "Upgraded %s ducts to tier %s",
         "gui.mytime.pipe.channels": "Channels: energy, items, fluids, chemicals",
         "gui.mytime.pipe.rates": "Per tick: %s FE, %s items, %s mB fluid, %s mB chem",
         "gui.mytime.pipe.speed": "Speed upgrades: %s (2^%s)",
@@ -419,8 +421,8 @@ def lang_files():
         "tooltip.mytime.wind.factors": "Wind factor = height tier (0.5-2.5) x weather (clear 1.0 / rain 1.25 / thunder 1.5); 0 if the sky is blocked",
         "tooltip.mytime.solar.rate": "Solar power: base %s FE/t (full sun at noon, x sun factor x upgrade bonus)",
         "tooltip.mytime.solar.factors": "Sun factor = time of day (noon 1.0, night 0) x weather (clear 1.0 / rain 0.6 / thunder 0.3); 0 if the sky is blocked",
-        "tooltip.mytime.tier_upgrade": "Upgrades a Tier %s machine to Tier %s (generators / wind turbines / solar panels / storages)",
-        "tooltip.mytime.tier_upgrade_usage": "Right-click a machine, or craft it together with the machine; keeps energy, fuel, fluid and upgrades",
+        "tooltip.mytime.tier_upgrade": "Upgrades a Tier %s machine or duct to Tier %s (generators / wind turbines / solar panels / storages / ducts)",
+        "tooltip.mytime.tier_upgrade_usage": "Right-click a machine or duct, or craft with it; a duct core upgrades up to 8 ducts and keeps modes/upgrades/filter",
         "tooltip.mytime.capacity_upgrade": "Each: +25% base energy storage (stacks to 32 per slot)",
         "tooltip.mytime.efficiency_upgrade": "Each: +25% total FE from fuel, +25% wind turbine / solar panel output",
         "tooltip.mytime.io_upgrade": "Each: +1 item per auto I/O cycle and +1000 mB auto liquid input",
@@ -591,8 +593,8 @@ def recipes():
                   [f"mytime:solar_panel_tier{t - 1}", core], f"solar_panel_tier{t}")
         shapeless(f"upgrade_energy_storage_tier{t}",
                   [f"mytime:{storage_name(t - 1)}", core], storage_name(t))
-        shapeless(f"upgrade_pipe_tier{t}",
-                  [f"mytime:pipe_tier{t - 1}", core], f"pipe_tier{t}")
+        recipe(f"upgrade_pipe_tier{t}", ["PPP", "PCP", "PPP"],
+               {"P": f"mytime:pipe_tier{t - 1}", "C": core}, f"pipe_tier{t}", count=8)
 
 
 def loot_tables():
