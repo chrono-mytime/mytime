@@ -4,6 +4,7 @@
 
 | 版本 | 发布时间 | 概要 | 完整说明 | GitHub Release |
 |---|---|---|---|---|
+| v1.6.0 | 2026-12-31 | 新增五级多通道导管（能量/物品/液体/化学品，T5 达上限）、过滤卡（5×8 物品/标签标记）、导管速度插件与 GUI；扳手统一改为潜行+右键（导管面模式 输入/输出/无、管臂拆卸）；40 项 GameTest 通过 | [v1.6.0.md](versions/v1.6.0.md) | [v1.6.0](https://github.com/chrono-mytime/mytime/releases/tag/v1.6.0) |
 | v1.5.1 | 2026-12-30 | 修复发电机输出倍率只改显示不改实际发电（并接入每 tick 硬上限）、修复太阳能板推电邻居排除列表、补齐四类方块实体更新数据同步；37 项 GameTest 通过 | [v1.5.1.md](versions/v1.5.1.md) | [v1.5.1](https://github.com/chrono-mytime/mytime/releases/tag/v1.5.1) |
 | v1.5.0 | 2026-12-30 | 扳手识别排除 Mekanism Configurator、2^60 倍速饱和防溢出、BLOCK_ENTITY_DATA 加载校验与持久字段隔离、储电器本台电量显示、新增配置项；35 项 GameTest 通过 | [v1.5.0.md](versions/v1.5.0.md) | [v1.5.0](https://github.com/chrono-mytime/mytime/releases/tag/v1.5.0) |
 | v1.4.0 | 2026-12-30 | 新增拆卸扳手（保留机器数据）及各类机器扳手拆卸/放置还原；33 项 GameTest 通过 | [v1.4.0.md](versions/v1.4.0.md) | [v1.4.0](https://github.com/chrono-mytime/mytime/releases/tag/v1.4.0) |

@@ -22,7 +22,6 @@ public final class Config {
     public static final ModConfigSpec.IntValue STORAGE_NETWORK_MAX_UNITS;
     public static final ModConfigSpec.IntValue NETWORK_TICK_INTERVAL;
     public static final ModConfigSpec.LongValue MAX_GENERATED_FE_PER_TICK;
-    public static final ModConfigSpec.BooleanValue WRENCH_REQUIRE_SNEAK;
 
     static {
         ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
@@ -62,11 +61,6 @@ public final class Config {
         NETWORK_TICK_INTERVAL = builder
                 .comment("Ticks between pooled charge/push passes run by a storage network representative (default 1; higher values reduce load)")
                 .defineInRange("networkTickInterval", 1, 1, 20);
-        builder.pop();
-        builder.comment("Wrench dismantling behaviour").push("wrench");
-        WRENCH_REQUIRE_SNEAK = builder
-                .comment("If true, wrench dismantling only happens while sneaking (normal right-click then opens the machine GUI)")
-                .define("requireSneak", false);
         builder.pop();
         SPEC = builder.build();
     }

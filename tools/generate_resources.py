@@ -13,7 +13,9 @@ GENERATORS = [f"generator_tier{t}" for t in TIERS]
 WIND_TURBINES = [f"wind_turbine_tier{t}" for t in TIERS]
 SOLAR_PANELS = [f"solar_panel_tier{t}" for t in TIERS]
 STORAGES = ["energy_storage"] + [f"energy_storage_tier{t}" for t in (2, 3, 4, 5)]
+PIPES = [f"pipe_tier{t}" for t in TIERS]
 BLOCKS = GENERATORS + WIND_TURBINES + SOLAR_PANELS + STORAGES
+ALL_BLOCKS = BLOCKS + PIPES
 BLOCK_ITEMS = BLOCKS
 UPGRADE_ITEMS = [f"tier_upgrade_{t}" for t in (2, 3, 4, 5)] + [
     "capacity_upgrade", "efficiency_upgrade", "io_upgrade", "speed_upgrade"
@@ -118,11 +120,55 @@ def blockstate_and_models():
                 write_json(ASSETS / "models/block" / f"{block}{suffix}.json", cube_model(tex, top))
             write_json(ASSETS / "models/item" / f"{block}.json", {"parent": f"mytime:block/{block}"})
 
-    for item in UPGRADE_ITEMS + ["wrench"]:
+    for item in UPGRADE_ITEMS + ["wrench", "filter_card"]:
         write_json(ASSETS / "models/item" / f"{item}.json", {
             "parent": "minecraft:item/generated",
             "textures": {"layer0": f"mytime:item/{item}"}
         })
+
+
+def pipe_blockstates_and_models():
+    def box(x0, y0, z0, x1, y1, z1):
+        faces = {name: {"texture": "#all", "uv": [0, 0, 16, 16]}
+                 for name in ("down", "up", "north", "south", "west", "east")}
+        return {"from": [x0, y0, z0], "to": [x1, y1, z1], "faces": faces}
+
+    arms = {
+        "north": (5, 5, 0, 11, 11, 5),
+        "south": (5, 5, 11, 11, 11, 16),
+        "west": (0, 5, 5, 5, 11, 11),
+        "east": (11, 5, 5, 16, 11, 11),
+        "up": (5, 11, 5, 11, 16, 11),
+        "down": (5, 0, 5, 11, 5, 11),
+    }
+    for tier in range(1, 6):
+        block = f"pipe_tier{tier}"
+        tex = f"mytime:block/{block}"
+        core = box(5, 5, 5, 11, 11, 11)
+        write_json(ASSETS / "models/block" / f"{block}_core.json", {
+            "parent": "minecraft:block/block",
+            "textures": {"particle": tex, "all": tex},
+            "elements": [core],
+        })
+        elements = [core]
+        for name, coords in arms.items():
+            el = box(*coords)
+            elements.append(el)
+            write_json(ASSETS / "models/block" / f"{block}_arm_{name}.json", {
+                "parent": "minecraft:block/block",
+                "textures": {"particle": tex, "all": tex},
+                "elements": [el],
+            })
+        write_json(ASSETS / "models/block" / f"{block}_inventory.json", {
+            "parent": "minecraft:block/block",
+            "textures": {"particle": tex, "all": tex},
+            "elements": elements,
+        })
+        write_json(ASSETS / "models/item" / f"{block}.json", {"parent": f"mytime:block/{block}_inventory"})
+        parts = [{"apply": {"model": f"mytime:block/{block}_core"}}]
+        for name in arms:
+            parts.append({"when": {name: "true"}, "apply": {"model": f"mytime:block/{block}_arm_{name}"}})
+        write_json(ASSETS / "blockstates" / f"{block}.json", {"multipart": parts})
 
 
 def lang_files():
@@ -157,8 +203,42 @@ def lang_files():
         "item.mytime.io_upgrade": "输入输出升级插件",
         "item.mytime.speed_upgrade": "速度升级插件",
         "item.mytime.wrench": "拆卸扳手",
-        "tooltip.mytime.wrench": "右键机器：完整拆下并保留电量、燃料、液体、插件与面配置（优先级：扳手 > 升阶核心 > 容器加注 > 打开界面）",
-        "tooltip.mytime.wrench.modded": "兼容常见模组扳手：通用扳手标签或白名单（Create / AE2 / Thermal / Powah；不包含 Mekanism Configurator）",
+        "tooltip.mytime.wrench": "潜行 + 右键：拆卸机器/导管；管芯面切换 输入/输出/无",
+        "tooltip.mytime.wrench.modded": "兼容 Create / AE2 / Thermal / Powah 等模组扳手",
+        "block.mytime.pipe_tier1": "一级导管",
+        "block.mytime.pipe_tier2": "二级导管",
+        "block.mytime.pipe_tier3": "三级导管",
+        "block.mytime.pipe_tier4": "四级导管",
+        "block.mytime.pipe_tier5": "五级导管",
+        "item.mytime.filter_card": "过滤卡",
+        "tooltip.mytime.filter_card": "右键打开 5×8 标记格；支持物品标记与标签标记（合计上限 40）",
+        "tooltip.mytime.filter_card_capacity": "已标记：%s / %s",
+        "tooltip.mytime.filter_card_tags": "标签：%s",
+        "tooltip.mytime.pipe.channels": "一根导管同时传输：能量、物品、液体、化学品",
+        "tooltip.mytime.pipe.rates": "每 tick 上限：能量 %s FE · 物品 %s · 液体 %s mB · 化学品 %s mB",
+        "tooltip.mytime.pipe.usage": "潜行+右键管芯面：切换该面 输入/输出/无；潜行+右键管臂：拆卸",
+        "container.mytime.filter_card": "过滤卡（5×8）",
+        "gui.mytime.filter_tag_hint": "输入标签，如 #minecraft:logs",
+        "gui.mytime.filter_add_tag": "添加标签",
+        "gui.mytime.filter_tag_count": "标签 %s 个",
+        "message.mytime.filter_full": "过滤卡标记已满（%s 格）",
+        "message.mytime.filter_invalid_tag": "无效的标签格式",
+        "message.mytime.filter_tag_exists": "该标签已存在",
+        "message.mytime.filter_tags_updated": "过滤卡标签已更新（%s 个）",
+        "message.mytime.pipe_mode": "朝向 %s：%s",
+        "message.mytime.pipe_mode.input": "输入",
+        "message.mytime.pipe_mode.output": "输出",
+        "message.mytime.pipe_mode.none": "无（不连接）",
+        "gui.mytime.pipe.channels": "通道：能量 · 物品 · 液体 · 化学品（跨模组通用）",
+        "gui.mytime.pipe.rates": "每 tick：能量 %s FE · 物品 %s · 液体 %s mB · 化学品 %s mB",
+        "gui.mytime.pipe.speed": "速度插件：%s 个（2^%s）",
+        "gui.mytime.pipe.filter_on": "已安装过滤卡",
+        "gui.mytime.pipe.modes": "%s:%s  %s:%s  %s:%s",
+        "gui.mytime.pipe.usage1": "潜行+右键管芯面：切换该面 输入/输出/无",
+        "gui.mytime.pipe.usage2": "潜行+右键管臂：拆下导管；过滤卡只过滤物品输出",
+        "gui.mytime.dir.down": "下", "gui.mytime.dir.up": "上", "gui.mytime.dir.north": "北",
+        "gui.mytime.dir.south": "南", "gui.mytime.dir.west": "西", "gui.mytime.dir.east": "东",
+        "gui.mytime.pipe.note": "管芯面：%s",
         "message.mytime.dismantled": "已用扳手拆下（保留内部数据）",
         "tooltip.mytime.generator.rate": "发电量：%s FE/t（每 20 tick %s FE）",
         "tooltip.mytime.generator.capacity": "基础储能：%s FE",
@@ -173,7 +253,7 @@ def lang_files():
         "tooltip.mytime.capacity_upgrade": "每个：基础储能 +25%（每槽可堆叠 32 个）",
         "tooltip.mytime.efficiency_upgrade": "每个：燃料总发电量 +25%，风力发电机 / 太阳能板输出 +25%",
         "tooltip.mytime.io_upgrade": "每个：每次自动输入/输出 +1 个物品，液体燃料自动输入 +1000 mB",
-        "tooltip.mytime.speed_upgrade": "专用速度插件：每个使机器速度 ×2",
+        "tooltip.mytime.speed_upgrade": "专用速度插件：每个使机器速度或导管传输速度 ×2",
         "tooltip.mytime.upgrade_slot_cost": "每槽最多堆叠 32 个（32 槽共 1024 个）；每装 1 个任意插件，机器速度 ×2",
         "tooltip.mytime.energy_storage.tier": "第 %s 级储电器",
         "tooltip.mytime.energy_storage.capacity": "基础储能：%s FE",
@@ -294,8 +374,42 @@ def lang_files():
         "item.mytime.io_upgrade": "Input/Output Upgrade",
         "item.mytime.speed_upgrade": "Speed Upgrade",
         "item.mytime.wrench": "My Time Wrench",
-        "tooltip.mytime.wrench": "Right-click a machine to pick it up with energy, fuel, fluids, upgrades and side config intact (priority: wrench > tier core > fluid container > open GUI)",
-        "tooltip.mytime.wrench.modded": "Works with common wrench tags and a whitelist (Create / AE2 / Thermal / Powah; Mekanism Configurator is excluded)",
+        "tooltip.mytime.wrench": "SHIFT + right-click: dismantle machines/ducts; on a duct core face cycles Input/Output/None",
+        "tooltip.mytime.wrench.modded": "Works with Create / AE2 / Thermal / Powah wrenches and common wrench tags",
+        "block.mytime.pipe_tier1": "Tier 1 Duct",
+        "block.mytime.pipe_tier2": "Tier 2 Duct",
+        "block.mytime.pipe_tier3": "Tier 3 Duct",
+        "block.mytime.pipe_tier4": "Tier 4 Duct",
+        "block.mytime.pipe_tier5": "Tier 5 Duct",
+        "item.mytime.filter_card": "Filter Card",
+        "tooltip.mytime.filter_card": "Right-click to open the 5x8 marking grid; supports item and tag marks (40 total)",
+        "tooltip.mytime.filter_card_capacity": "Marks: %s / %s",
+        "tooltip.mytime.filter_card_tags": "Tags: %s",
+        "tooltip.mytime.pipe.channels": "One duct transports energy, items, fluids and chemicals at once",
+        "tooltip.mytime.pipe.rates": "Per tick: energy %s FE, items %s, fluid %s mB, chemical %s mB",
+        "tooltip.mytime.pipe.usage": "SHIFT + right-click core face: Input/Output/None; SHIFT + right-click arm: dismantle",
+        "container.mytime.filter_card": "Filter Card (5x8)",
+        "gui.mytime.filter_tag_hint": "Tag, e.g. #minecraft:logs",
+        "gui.mytime.filter_add_tag": "Add tag",
+        "gui.mytime.filter_tag_count": "%s tags",
+        "message.mytime.filter_full": "Filter card is full (%s marks)",
+        "message.mytime.filter_invalid_tag": "Invalid tag format",
+        "message.mytime.filter_tag_exists": "Tag already exists",
+        "message.mytime.filter_tags_updated": "Filter tags updated (%s)",
+        "message.mytime.pipe_mode": "%s: %s",
+        "message.mytime.pipe_mode.input": "Input",
+        "message.mytime.pipe_mode.output": "Output",
+        "message.mytime.pipe_mode.none": "None (disconnected)",
+        "gui.mytime.pipe.channels": "Channels: energy, items, fluids, chemicals",
+        "gui.mytime.pipe.rates": "Per tick: %s FE, %s items, %s mB fluid, %s mB chem",
+        "gui.mytime.pipe.speed": "Speed upgrades: %s (2^%s)",
+        "gui.mytime.pipe.filter_on": "Filter card installed",
+        "gui.mytime.pipe.modes": "%s:%s  %s:%s  %s:%s",
+        "gui.mytime.pipe.usage1": "SHIFT + right-click core face: cycle Input/Output/None",
+        "gui.mytime.pipe.usage2": "SHIFT + right-click arm: dismantle; filter applies to item output",
+        "gui.mytime.dir.down": "Down", "gui.mytime.dir.up": "Up", "gui.mytime.dir.north": "North",
+        "gui.mytime.dir.south": "South", "gui.mytime.dir.west": "West", "gui.mytime.dir.east": "East",
+        "gui.mytime.pipe.note": "Core face: %s",
         "message.mytime.dismantled": "Dismantled with wrench (contents preserved)",
         "tooltip.mytime.generator.rate": "Generation: %s FE/t (%s FE per 20 ticks)",
         "tooltip.mytime.generator.capacity": "Base storage: %s FE",
@@ -461,6 +575,10 @@ def recipes():
            {"I": I, "G": G, "S": "minecraft:sugar"}, "speed_upgrade", count=4)
     recipe("wrench", [" I ", "IGI", " I "],
            {"I": I, "G": G}, "wrench")
+    recipe("pipe_tier1", [" G ", "IRI", " G "],
+           {"G": GL, "I": I, "R": R}, "pipe_tier1", count=8)
+    recipe("filter_card", [" I ", "PRP", " I "],
+           {"I": I, "P": "minecraft:paper", "R": R}, "filter_card")
 
     # Crafting upgrades: machine + matching tier core -> next tier machine (shapeless)
     for t in (2, 3, 4, 5):
@@ -473,10 +591,12 @@ def recipes():
                   [f"mytime:solar_panel_tier{t - 1}", core], f"solar_panel_tier{t}")
         shapeless(f"upgrade_energy_storage_tier{t}",
                   [f"mytime:{storage_name(t - 1)}", core], storage_name(t))
+        shapeless(f"upgrade_pipe_tier{t}",
+                  [f"mytime:pipe_tier{t - 1}", core], f"pipe_tier{t}")
 
 
 def loot_tables():
-    for block in BLOCKS:
+    for block in ALL_BLOCKS:
         write_json(DATA / "mytime/loot_table/blocks" / f"{block}.json", {
             "type": "minecraft:block",
             "pools": [{
@@ -492,11 +612,11 @@ def loot_tables():
 def tags():
     write_json(DATA / "minecraft/tags/block/mineable/pickaxe.json", {
         "replace": False,
-        "values": [f"mytime:{b}" for b in BLOCKS]
+        "values": [f"mytime:{b}" for b in ALL_BLOCKS]
     })
     write_json(DATA / "minecraft/tags/block/needs_stone_tool.json", {
         "replace": False,
-        "values": [f"mytime:{b}" for b in BLOCKS]
+        "values": [f"mytime:{b}" for b in ALL_BLOCKS]
     })
     write_json(DATA / "mytime/tags/fluid/liquid_fuel.json", {
         "replace": False,
@@ -506,6 +626,7 @@ def tags():
 
 def main():
     blockstate_and_models()
+    pipe_blockstates_and_models()
     lang_files()
     recipes()
     loot_tables()

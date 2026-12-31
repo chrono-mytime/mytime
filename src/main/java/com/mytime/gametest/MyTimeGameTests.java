@@ -9,6 +9,8 @@ import com.mytime.ModBlocks;
 import com.mytime.ModItems;
 import com.mytime.block.EnergyStorageBlockEntity;
 import com.mytime.block.GeneratorBlockEntity;
+import com.mytime.block.PipeBlockEntity;
+import com.mytime.block.PipeTier;
 import com.mytime.block.SolarPanelBlock;
 import com.mytime.block.SolarPanelBlockEntity;
 import com.mytime.block.WindTurbineBlockEntity;
@@ -19,6 +21,7 @@ import com.mytime.menu.SolarPanelMenu;
 import com.mytime.menu.WindTurbineMenu;
 import com.mytime.util.SideConfig;
 import com.mytime.util.SafeMath;
+import com.mytime.util.FilterCardData;
 import com.mytime.util.WrenchDismantle;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
@@ -46,12 +49,16 @@ import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
+
+import java.util.ArrayList;
+import java.util.List;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.energy.IEnergyStorage;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction;
 import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
+import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import net.neoforged.neoforge.items.IItemHandler;
@@ -1274,16 +1281,9 @@ public final class MyTimeGameTests {
         helper.assertTrue(WrenchDismantle.isWrenchId(ResourceLocation.fromNamespaceAndPath("ae2", "certus_quartz_wrench")), "AE2 wrench whitelist");
         helper.assertTrue(WrenchDismantle.isWrenchId(ResourceLocation.fromNamespaceAndPath("thermal", "yeta_wrench")), "Thermal wrench whitelist");
         helper.assertTrue(WrenchDismantle.isWrenchId(ResourceLocation.fromNamespaceAndPath("some_mod", "steel_wrench")), "Generic *_wrench id");
-        boolean originalSneak = Config.WRENCH_REQUIRE_SNEAK.get();
-        Config.WRENCH_REQUIRE_SNEAK.set(true);
-        try {
-            helper.assertFalse(WrenchDismantle.canDismantle(wrench, player), "requireSneak=true must block non-sneaking dismantle");
-            player.setShiftKeyDown(true);
-            helper.assertTrue(WrenchDismantle.canDismantle(wrench, player), "requireSneak=true allows sneaking dismantle");
-            player.setShiftKeyDown(false);
-        } finally {
-            Config.WRENCH_REQUIRE_SNEAK.set(originalSneak);
-        }
+        helper.assertFalse(WrenchDismantle.canDismantle(wrench, player), "Wrench dismantle must require SHIFT");
+        player.setShiftKeyDown(true);
+        helper.assertTrue(WrenchDismantle.canDismantle(wrench, player), "SHIFT + wrench must allow dismantle");
 
         helper.useBlock(pos, player);
         helper.assertTrue(helper.getBlockState(pos).isAir(), "Wrenching a generator must pick it up (block removed)");
@@ -1361,6 +1361,7 @@ public final class MyTimeGameTests {
 
         ServerPlayer player = helper.makeMockServerPlayerInLevel();
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.WRENCH.get()));
+        player.setShiftKeyDown(true);
         helper.useBlock(b, player);
         helper.assertTrue(helper.getBlockState(b).isAir(), "Storage B should be picked up");
         helper.assertTrue(cellA.getLinkedCount() == 1, "Remaining storage should now be alone");
@@ -1486,6 +1487,209 @@ public final class MyTimeGameTests {
             helper.assertTrue(tag != null && tag.contains("Energy"), be.getClass().getSimpleName() + " update tag must contain persistent data");
         }
         helper.succeed();
+    }
+
+    @GameTest(templateNamespace = "mytime", template = "empty", timeoutTicks = 100)
+    public static void pipeTransfersEnergyItemsFluid(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+
+        // Energy row: storage -> pipe -> storage
+        BlockPos srcE = new BlockPos(2, 1, 2);
+        BlockPos pipeE = new BlockPos(3, 1, 2);
+        BlockPos dstE = new BlockPos(4, 1, 2);
+        helper.setBlock(srcE, ModBlocks.ENERGY_STORAGE.get());
+        helper.setBlock(pipeE, ModBlocks.PIPE_T1.get());
+        helper.setBlock(dstE, ModBlocks.ENERGY_STORAGE.get());
+        EnergyStorageBlockEntity srcStorage = helper.getBlockEntity(srcE);
+        EnergyStorageBlockEntity dstStorage = helper.getBlockEntity(dstE);
+        srcStorage.getLongEnergyStorage(null).receiveEnergy(500_000L, false);
+        PipeBlockEntity pipeEnergy = helper.getBlockEntity(pipeE);
+        pipeEnergy.setSideMode(Direction.WEST, PipeBlockEntity.MODE_INPUT);
+        pipeEnergy.setSideMode(Direction.EAST, PipeBlockEntity.MODE_OUTPUT);
+        PipeBlockEntity.invalidateNetwork(level);
+        for (int i = 0; i < 3; i++) {
+            PipeBlockEntity.serverTick(level, helper.absolutePos(pipeE), helper.getBlockState(pipeE), pipeEnergy);
+        }
+        helper.assertTrue(dstStorage.getOwnEnergy() > 0L, "Target storage should receive energy through the duct");
+        helper.assertTrue(srcStorage.getOwnEnergy() < 500_000L, "Source storage should have supplied energy");
+
+        // Item row: chest -> pipe -> chest
+        BlockPos srcI = new BlockPos(2, 1, 4);
+        BlockPos pipeI = new BlockPos(3, 1, 4);
+        BlockPos dstI = new BlockPos(4, 1, 4);
+        helper.setBlock(srcI, Blocks.CHEST);
+        helper.setBlock(pipeI, ModBlocks.PIPE_T1.get());
+        helper.setBlock(dstI, Blocks.CHEST);
+        ChestBlockEntity srcChest = helper.getBlockEntity(srcI);
+        srcChest.setItem(0, new ItemStack(Items.STONE, 10));
+        PipeBlockEntity pipeItems = helper.getBlockEntity(pipeI);
+        pipeItems.setSideMode(Direction.WEST, PipeBlockEntity.MODE_INPUT);
+        pipeItems.setSideMode(Direction.EAST, PipeBlockEntity.MODE_OUTPUT);
+        PipeBlockEntity.invalidateNetwork(level);
+        for (int i = 0; i < 2; i++) {
+            PipeBlockEntity.serverTick(level, helper.absolutePos(pipeI), helper.getBlockState(pipeI), pipeItems);
+        }
+        IItemHandler dstItems = level.getCapability(Capabilities.ItemHandler.BLOCK, helper.absolutePos(dstI), Direction.WEST);
+        helper.assertTrue(dstItems != null, "Target chest must expose an item handler");
+        helper.assertTrue(countItem(dstItems, Items.STONE) > 0, "Target chest should receive stone through the duct");
+
+        // Fluid row: generator tank -> pipe -> generator tank
+        BlockPos srcF = new BlockPos(2, 1, 6);
+        BlockPos pipeF = new BlockPos(3, 1, 6);
+        BlockPos dstF = new BlockPos(4, 1, 6);
+        helper.setBlock(srcF, ModBlocks.GENERATOR_T1.get());
+        helper.setBlock(pipeF, ModBlocks.PIPE_T1.get());
+        helper.setBlock(dstF, ModBlocks.GENERATOR_T1.get());
+        GeneratorBlockEntity srcGen = helper.getBlockEntity(srcF);
+        GeneratorBlockEntity dstGen = helper.getBlockEntity(dstF);
+        srcGen.getFluidTank().setFluid(new FluidStack(Fluids.LAVA, 1000));
+        PipeBlockEntity pipeFluid = helper.getBlockEntity(pipeF);
+        pipeFluid.setSideMode(Direction.WEST, PipeBlockEntity.MODE_INPUT);
+        pipeFluid.setSideMode(Direction.EAST, PipeBlockEntity.MODE_OUTPUT);
+        PipeBlockEntity.invalidateNetwork(level);
+        for (int i = 0; i < 2; i++) {
+            PipeBlockEntity.serverTick(level, helper.absolutePos(pipeF), helper.getBlockState(pipeF), pipeFluid);
+        }
+        helper.assertTrue(dstGen.getFluidTank().getFluidAmount() > 0, "Target tank should receive lava through the duct");
+        helper.assertTrue(dstGen.getFluidTank().getFluid().getFluid() == Fluids.LAVA, "Transferred fluid must be lava");
+        helper.succeed();
+    }
+
+    @GameTest(templateNamespace = "mytime", template = "empty", timeoutTicks = 100)
+    public static void pipeFilterCardItemAndTagMarks(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+
+        // Item mark: only stone passes, diamond is blocked.
+        BlockPos src = new BlockPos(2, 1, 2);
+        BlockPos pipePos = new BlockPos(3, 1, 2);
+        BlockPos dst = new BlockPos(4, 1, 2);
+        helper.setBlock(src, Blocks.CHEST);
+        helper.setBlock(pipePos, ModBlocks.PIPE_T1.get());
+        helper.setBlock(dst, Blocks.CHEST);
+        ChestBlockEntity srcChest = helper.getBlockEntity(src);
+        srcChest.setItem(0, new ItemStack(Items.DIAMOND, 4));
+        srcChest.setItem(1, new ItemStack(Items.STONE, 4));
+        PipeBlockEntity pipe = helper.getBlockEntity(pipePos);
+        ItemStack card = new ItemStack(ModItems.FILTER_CARD.get());
+        List<String> marks = new ArrayList<>();
+        for (int i = 0; i < FilterCardData.SLOT_COUNT; i++) {
+            marks.add("");
+        }
+        marks.set(0, "minecraft:stone");
+        FilterCardData.setItemSlots(card, marks);
+        pipe.getInventory().setStackInSlot(PipeBlockEntity.FILTER_SLOT, card);
+        pipe.setSideMode(Direction.WEST, PipeBlockEntity.MODE_INPUT);
+        pipe.setSideMode(Direction.EAST, PipeBlockEntity.MODE_OUTPUT);
+        PipeBlockEntity.invalidateNetwork(level);
+        for (int i = 0; i < 2; i++) {
+            PipeBlockEntity.serverTick(level, helper.absolutePos(pipePos), helper.getBlockState(pipePos), pipe);
+        }
+        IItemHandler dst1 = level.getCapability(Capabilities.ItemHandler.BLOCK, helper.absolutePos(dst), Direction.WEST);
+        helper.assertTrue(dst1 != null && countItem(dst1, Items.STONE) > 0, "Stone marked on the filter card should pass");
+        helper.assertTrue(dst1 != null && countItem(dst1, Items.DIAMOND) == 0, "Unmarked diamond must be blocked by the filter card");
+
+        // Tag mark: #minecraft:planks lets oak planks pass while blocking cobblestone.
+        BlockPos src2 = new BlockPos(2, 1, 4);
+        BlockPos pipe2Pos = new BlockPos(3, 1, 4);
+        BlockPos dst2 = new BlockPos(4, 1, 4);
+        helper.setBlock(src2, Blocks.CHEST);
+        helper.setBlock(pipe2Pos, ModBlocks.PIPE_T1.get());
+        helper.setBlock(dst2, Blocks.CHEST);
+        ChestBlockEntity srcChest2 = helper.getBlockEntity(src2);
+        srcChest2.setItem(0, new ItemStack(Items.OAK_PLANKS, 4));
+        srcChest2.setItem(1, new ItemStack(Items.COBBLESTONE, 4));
+        PipeBlockEntity pipe2 = helper.getBlockEntity(pipe2Pos);
+        ItemStack tagCard = new ItemStack(ModItems.FILTER_CARD.get());
+        FilterCardData.setTags(tagCard, List.of("minecraft:planks"));
+        helper.assertTrue(FilterCardData.hasFilter(tagCard) && FilterCardData.markCount(tagCard) == 1,
+                "Tag mark must count as a filter mark");
+        pipe2.getInventory().setStackInSlot(PipeBlockEntity.FILTER_SLOT, tagCard);
+        pipe2.setSideMode(Direction.WEST, PipeBlockEntity.MODE_INPUT);
+        pipe2.setSideMode(Direction.EAST, PipeBlockEntity.MODE_OUTPUT);
+        PipeBlockEntity.invalidateNetwork(level);
+        for (int i = 0; i < 2; i++) {
+            PipeBlockEntity.serverTick(level, helper.absolutePos(pipe2Pos), helper.getBlockState(pipe2Pos), pipe2);
+        }
+        IItemHandler dst2Inv = level.getCapability(Capabilities.ItemHandler.BLOCK, helper.absolutePos(dst2), Direction.WEST);
+        helper.assertTrue(dst2Inv != null && countItem(dst2Inv, Items.OAK_PLANKS) > 0, "Items matching the tag mark should pass");
+        helper.assertTrue(dst2Inv != null && countItem(dst2Inv, Items.COBBLESTONE) == 0, "Items not matching the tag mark must be blocked");
+        helper.succeed();
+    }
+
+    @GameTest(templateNamespace = "mytime", template = "empty", timeoutTicks = 100)
+    public static void pipeTiersModesSpeedAndWrench(GameTestHelper helper) {
+        helper.assertTrue(PipeTier.T1.tier() == 1 && PipeTier.T5.tier() == 5, "Five duct tiers must exist");
+        helper.assertTrue(PipeTier.T5.energyPerTick() == Long.MAX_VALUE, "Tier 5 energy throughput reaches the long maximum");
+        helper.assertTrue(PipeTier.T5.itemsPerTick() == Integer.MAX_VALUE && PipeTier.T5.fluidPerTick() == Integer.MAX_VALUE
+                && PipeTier.T5.chemicalPerTick() == Integer.MAX_VALUE, "Tier 5 item/fluid/chemical throughput reaches the int maximum");
+        helper.assertTrue(PipeTier.T1.energyPerTick() < PipeTier.T2.energyPerTick()
+                && PipeTier.T2.energyPerTick() < PipeTier.T5.energyPerTick(), "Tier throughput must increase");
+
+        BlockPos pos = new BlockPos(2, 1, 2);
+        BlockPos neighbor = new BlockPos(3, 1, 2);
+        helper.setBlock(pos, ModBlocks.PIPE_T1.get());
+        helper.setBlock(neighbor, ModBlocks.PIPE_T1.get());
+        PipeBlockEntity pipe = helper.getBlockEntity(pos);
+        for (Direction dir : Direction.values()) {
+            helper.assertTrue(pipe.getSideMode(dir) == PipeBlockEntity.MODE_INPUT, "Default duct face mode must be INPUT");
+        }
+        helper.assertTrue(pipe.cycleSideMode(Direction.EAST) == PipeBlockEntity.MODE_OUTPUT, "INPUT -> OUTPUT");
+        helper.assertTrue(pipe.cycleSideMode(Direction.EAST) == PipeBlockEntity.MODE_NONE, "OUTPUT -> NONE");
+        helper.assertTrue(pipe.cycleSideMode(Direction.EAST) == PipeBlockEntity.MODE_INPUT, "NONE -> INPUT");
+
+        pipe.getInventory().setStackInSlot(0, new ItemStack(ModItems.SPEED_UPGRADE.get(), 4));
+        helper.assertTrue(pipe.getSpeedUpgradeCount() == 4, "4 speed upgrades installed");
+        helper.assertTrue(pipe.getSpeedMultiplier() == 16.0D, "4 speed upgrades double throughput 4 times");
+        ItemStack rejected = pipe.getInventory().insertItem(1, new ItemStack(ModItems.CAPACITY_UPGRADE.get(), 1), false);
+        helper.assertTrue(rejected.getCount() == 1 && pipe.getInventory().getStackInSlot(1).isEmpty(),
+                "Duct upgrade slots accept only speed upgrades");
+        ItemStack card = new ItemStack(ModItems.FILTER_CARD.get());
+        FilterCardData.setTags(card, List.of("minecraft:planks"));
+        pipe.getInventory().setStackInSlot(PipeBlockEntity.FILTER_SLOT, card);
+        helper.assertTrue(pipe.getContainerData().get(PipeBlockEntity.DATA_FILTER_ACTIVE) == 1, "Installed filter card must sync as active");
+
+        // Wrench: SHIFT is required; dismantling the pipe keeps modes, upgrades and filter card.
+        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ItemStack wrench = new ItemStack(ModItems.WRENCH.get());
+        player.setItemInHand(InteractionHand.MAIN_HAND, wrench);
+        helper.assertFalse(WrenchDismantle.canDismantle(wrench, player), "Duct dismantle must require SHIFT");
+        player.setShiftKeyDown(true);
+        pipe.cycleSideMode(Direction.WEST); // OUTPUT before dismantling
+        helper.assertTrue(WrenchDismantle.tryDismantle(helper.getLevel(), helper.absolutePos(pos), player),
+                "SHIFT + wrench must dismantle the duct and keep its data");
+        helper.assertTrue(helper.getBlockState(pos).isAir(), "Duct block should be removed");
+        ItemStack picked = ItemStack.EMPTY;
+        for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
+            if (player.getInventory().getItem(i).is(ModItems.PIPE_T1.get())) {
+                picked = player.getInventory().getItem(i);
+                break;
+            }
+        }
+        helper.assertFalse(picked.isEmpty(), "Picked-up duct must be in the inventory");
+        helper.assertTrue(picked.has(DataComponents.BLOCK_ENTITY_DATA), "Picked-up duct must carry block entity data");
+        BlockPos restoredPos = new BlockPos(2, 1, 5);
+        player.setItemInHand(InteractionHand.MAIN_HAND, picked.copy());
+        helper.placeAt(player, player.getMainHandItem(), restoredPos.below(), Direction.UP);
+        PipeBlockEntity restored = helper.getBlockEntity(restoredPos);
+        helper.assertTrue(restored != null, "Duct should be placed back");
+        helper.assertTrue(restored.getSideMode(Direction.WEST) == PipeBlockEntity.MODE_OUTPUT
+                && restored.getSideMode(Direction.EAST) == PipeBlockEntity.MODE_INPUT,
+                "Duct face modes must survive dismantling");
+        helper.assertTrue(restored.getSpeedUpgradeCount() == 4, "Duct speed upgrades must survive dismantling");
+        helper.assertTrue(FilterCardData.hasFilter(restored.getInventory().getStackInSlot(PipeBlockEntity.FILTER_SLOT)),
+                "Duct filter card must survive dismantling");
+        helper.succeed();
+    }
+
+    private static int countItem(IItemHandler handler, Item item) {
+        int count = 0;
+        for (int slot = 0; slot < handler.getSlots(); slot++) {
+            ItemStack stack = handler.getStackInSlot(slot);
+            if (stack.is(item)) {
+                count += stack.getCount();
+            }
+        }
+        return count;
     }
 
     private static CompoundTag stackTag(int slot, String id, int count) {

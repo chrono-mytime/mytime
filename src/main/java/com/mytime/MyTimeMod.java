@@ -19,6 +19,7 @@ public final class MyTimeMod {
         ModMenus.MENUS.register(modEventBus);
         ModCreativeTabs.TABS.register(modEventBus);
         modEventBus.addListener(ModCapabilities::register);
+        modEventBus.addListener(ModNetwork::register);
         modContainer.registerConfig(ModConfig.Type.COMMON, Config.SPEC);
 
         if (FMLEnvironment.dist == Dist.CLIENT) {

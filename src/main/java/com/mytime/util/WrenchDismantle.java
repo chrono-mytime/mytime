@@ -1,6 +1,5 @@
 package com.mytime.util;
 
-import com.mytime.Config;
 import com.mytime.block.Dismantlable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -25,10 +24,9 @@ import net.minecraft.world.entity.player.Player;
 import java.util.Set;
 
 /**
- * Wrench dismantling: right-clicking a My Time machine with a wrench picks it up as an
- * item that keeps its block entity data (energy, fuel, fluids, upgrades, charge slots,
- * side config and auto I/O flag). Placement restores the data through vanilla's
- * {@code BLOCK_ENTITY_DATA} component.
+ * Wrench dismantling: SHIFT + right-clicking a My Time machine or pipe with a wrench picks
+ * it up as an item that keeps its block entity data intact. Placement restores the data
+ * through vanilla's {@code BLOCK_ENTITY_DATA} component.
  */
 public final class WrenchDismantle {
     private static final TagKey<Item> COMMON_WRENCH =
@@ -75,12 +73,9 @@ public final class WrenchDismantle {
         return path.equals("wrench") || path.endsWith("_wrench") || path.startsWith("wrench_");
     }
 
-    /** True when this item should dismantle right now (honours the optional sneak requirement). */
+    /** True when this item should dismantle right now: wrench + SHIFT (secondary use). */
     public static boolean canDismantle(ItemStack stack, Player player) {
-        if (!isWrench(stack)) {
-            return false;
-        }
-        return !Config.WRENCH_REQUIRE_SNEAK.get() || player.isSecondaryUseActive();
+        return isWrench(stack) && player.isSecondaryUseActive();
     }
 
     public static boolean tryDismantle(Level level, BlockPos pos, ServerPlayer player) {

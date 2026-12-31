@@ -20,6 +20,11 @@
     "mytime:energy_storage_tier2",
     "mytime:energy_storage_tier3",
     "mytime:energy_storage_tier4",
-    "mytime:energy_storage_tier5"
+    "mytime:energy_storage_tier5",
+    "mytime:pipe_tier1",
+    "mytime:pipe_tier2",
+    "mytime:pipe_tier3",
+    "mytime:pipe_tier4",
+    "mytime:pipe_tier5"
   ]
 }

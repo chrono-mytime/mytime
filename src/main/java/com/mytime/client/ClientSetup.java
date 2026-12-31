@@ -20,6 +20,8 @@ public final class ClientSetup {
         event.register(ModMenus.WIND_TURBINE.get(), WindTurbineScreen::new);
         event.register(ModMenus.SOLAR_PANEL.get(), SolarPanelScreen::new);
         event.register(ModMenus.ENERGY_STORAGE.get(), EnergyStorageScreen::new);
+        event.register(ModMenus.PIPE.get(), PipeScreen::new);
+        event.register(ModMenus.FILTER_CARD.get(), FilterCardScreen::new);
     }
 
     private static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {

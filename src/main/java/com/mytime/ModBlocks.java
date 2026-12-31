@@ -2,6 +2,7 @@ package com.mytime;
 
 import com.mytime.block.EnergyStorageBlock;
 import com.mytime.block.GeneratorBlock;
+import com.mytime.block.PipeBlock;
 import com.mytime.block.SolarPanelBlock;
 import com.mytime.block.WindTurbineBlock;
 import net.minecraft.world.level.block.SoundType;
@@ -38,7 +39,33 @@ public final class ModBlocks {
     public static final DeferredBlock<EnergyStorageBlock> ENERGY_STORAGE_T4 = registerEnergyStorage(4, "energy_storage_tier4");
     public static final DeferredBlock<EnergyStorageBlock> ENERGY_STORAGE_T5 = registerEnergyStorage(5, "energy_storage_tier5");
 
+    public static final DeferredBlock<PipeBlock> PIPE_T1 = registerPipe(1);
+    public static final DeferredBlock<PipeBlock> PIPE_T2 = registerPipe(2);
+    public static final DeferredBlock<PipeBlock> PIPE_T3 = registerPipe(3);
+    public static final DeferredBlock<PipeBlock> PIPE_T4 = registerPipe(4);
+    public static final DeferredBlock<PipeBlock> PIPE_T5 = registerPipe(5);
+
     private ModBlocks() {
+    }
+
+    private static DeferredBlock<PipeBlock> registerPipe(int tier) {
+        return BLOCKS.register("pipe_tier" + tier, () -> new PipeBlock(tier, BlockBehaviour.Properties.of()
+                .mapColor(MapColor.METAL)
+                .strength(2.0F, 6.0F)
+                .sound(SoundType.METAL)
+                .requiresCorrectToolForDrops()
+                .noOcclusion()));
+    }
+
+    public static DeferredBlock<PipeBlock> pipe(int tier) {
+        return switch (tier) {
+            case 1 -> PIPE_T1;
+            case 2 -> PIPE_T2;
+            case 3 -> PIPE_T3;
+            case 4 -> PIPE_T4;
+            case 5 -> PIPE_T5;
+            default -> throw new IllegalArgumentException("Pipe tier must be 1..5, got " + tier);
+        };
     }
 
     private static DeferredBlock<GeneratorBlock> registerGenerator(int tier) {

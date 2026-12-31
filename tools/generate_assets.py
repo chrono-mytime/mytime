@@ -688,6 +688,39 @@ def make_wrench():
     p(img, 8, 6, WHITE)
     return img
 
+def make_pipe_texture(tier):
+    """16x16 metal duct texture with tier accent stripes."""
+    img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    accent = TIER_ACCENTS[tier]
+    rect(img, 0, 0, 15, 15, OUTLINE)
+    rect(img, 1, 1, 14, 14, STEEL_PANEL)
+    rect(img, 1, 1, 14, 2, STEEL_LIGHT)
+    rect(img, 1, 13, 14, 14, STEEL_DARK)
+    rect(img, 1, 7, 14, 8, accent)
+    rect(img, 7, 1, 8, 14, accent)
+    for x in range(2, 14, 3):
+        p(img, x, 4, STEEL_BRIGHT)
+        p(img, x + 1, 11, STEEL_DARK)
+    p(img, 2, 2, WHITE)
+    return img
+
+
+def make_filter_card():
+    """16x16 filter card item: pale card with dark grid and a red accented border."""
+    img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    rect(img, 2, 1, 13, 14, OUTLINE)
+    rect(img, 3, 2, 12, 13, (228, 235, 246))
+    rect(img, 3, 2, 12, 3, (120, 196, 255))
+    for gy in (5, 8, 11):
+        for gx in (5, 7, 9, 11):
+            p(img, gx, gy, (54, 78, 110))
+            p(img, gx + 1, gy, (54, 78, 110))
+    p(img, 4, 12, (255, 104, 104))
+    p(img, 5, 12, (255, 104, 104))
+    p(img, 12, 2, WHITE)
+    return img
+
+
 def scaled_logo(src, size=128, scale_factor=7):
     canvas = Image.new("RGBA", (size, size), (14, 20, 30, 255))
     w, h = src.size
@@ -737,6 +770,10 @@ def main():
         make_cell_side(True, tier).save(TEXTURES / "block" / f"{prefix}_on.png")
         make_cell_top(False, tier).save(TEXTURES / "block" / f"{prefix}_top.png")
         make_cell_top(True, tier).save(TEXTURES / "block" / f"{prefix}_top_on.png")
+    # Ducts / pipes
+    for tier in range(1, 6):
+        make_pipe_texture(tier).save(TEXTURES / "block" / f"pipe_tier{tier}.png")
+    make_filter_card().save(TEXTURES / "item" / "filter_card.png")
     scaled_logo(make_generator_side(5, True)).save(ROOT / "src/main/resources/logo.png")
     print("Textures written to", TEXTURES)
 

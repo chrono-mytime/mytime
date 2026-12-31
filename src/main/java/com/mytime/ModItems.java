@@ -3,6 +3,9 @@ package com.mytime;
 import com.mytime.block.EnergyStorageTier;
 import com.mytime.block.GeneratorTier;
 import com.mytime.item.EnergyStorageBlockItem;
+import com.mytime.item.FilterCardItem;
+import com.mytime.item.PipeBlockItem;
+import com.mytime.block.PipeTier;
 import com.mytime.item.GeneratorBlockItem;
 import com.mytime.item.TierUpgradeItem;
 import com.mytime.item.UpgradeItem;
@@ -80,6 +83,19 @@ public final class ModItems {
             () -> new UpgradeItem(UpgradeType.SPEED, new Item.Properties().stacksTo(64)));
     public static final DeferredItem<WrenchItem> WRENCH = ITEMS.register("wrench",
             () -> new WrenchItem(new Item.Properties().stacksTo(1)));
+
+    public static final DeferredItem<PipeBlockItem> PIPE_T1 = ITEMS.register("pipe_tier1",
+            () -> new PipeBlockItem(ModBlocks.PIPE_T1.get(), PipeTier.T1, new Item.Properties()));
+    public static final DeferredItem<PipeBlockItem> PIPE_T2 = ITEMS.register("pipe_tier2",
+            () -> new PipeBlockItem(ModBlocks.PIPE_T2.get(), PipeTier.T2, new Item.Properties()));
+    public static final DeferredItem<PipeBlockItem> PIPE_T3 = ITEMS.register("pipe_tier3",
+            () -> new PipeBlockItem(ModBlocks.PIPE_T3.get(), PipeTier.T3, new Item.Properties()));
+    public static final DeferredItem<PipeBlockItem> PIPE_T4 = ITEMS.register("pipe_tier4",
+            () -> new PipeBlockItem(ModBlocks.PIPE_T4.get(), PipeTier.T4, new Item.Properties()));
+    public static final DeferredItem<PipeBlockItem> PIPE_T5 = ITEMS.register("pipe_tier5",
+            () -> new PipeBlockItem(ModBlocks.PIPE_T5.get(), PipeTier.T5, new Item.Properties()));
+    public static final DeferredItem<FilterCardItem> FILTER_CARD = ITEMS.register("filter_card",
+            () -> new FilterCardItem(new Item.Properties()));
 
     private ModItems() {
     }

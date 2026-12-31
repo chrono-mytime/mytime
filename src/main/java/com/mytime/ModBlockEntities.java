@@ -2,6 +2,7 @@ package com.mytime;
 
 import com.mytime.block.EnergyStorageBlockEntity;
 import com.mytime.block.GeneratorBlockEntity;
+import com.mytime.block.PipeBlockEntity;
 import com.mytime.block.SolarPanelBlockEntity;
 import com.mytime.block.WindTurbineBlockEntity;
 import net.minecraft.core.registries.Registries;
@@ -51,6 +52,16 @@ public final class ModBlockEntities {
                     ModBlocks.ENERGY_STORAGE_T3.get(),
                     ModBlocks.ENERGY_STORAGE_T4.get(),
                     ModBlocks.ENERGY_STORAGE_T5.get()
+            ).build(null));
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<PipeBlockEntity>> PIPE =
+            BLOCK_ENTITIES.register("pipe", () -> BlockEntityType.Builder.of(
+                    PipeBlockEntity::new,
+                    ModBlocks.PIPE_T1.get(),
+                    ModBlocks.PIPE_T2.get(),
+                    ModBlocks.PIPE_T3.get(),
+                    ModBlocks.PIPE_T4.get(),
+                    ModBlocks.PIPE_T5.get()
             ).build(null));
 
     private ModBlockEntities() {

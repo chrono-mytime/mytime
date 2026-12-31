@@ -44,6 +44,12 @@ public final class ModCreativeTabs {
                 output.accept(ModItems.IO_UPGRADE.get());
                 output.accept(ModItems.SPEED_UPGRADE.get());
                 output.accept(ModItems.WRENCH.get());
+                output.accept(ModItems.PIPE_T1.get());
+                output.accept(ModItems.PIPE_T2.get());
+                output.accept(ModItems.PIPE_T3.get());
+                output.accept(ModItems.PIPE_T4.get());
+                output.accept(ModItems.PIPE_T5.get());
+                output.accept(ModItems.FILTER_CARD.get());
             })
             .build());
 

@@ -1,6 +1,8 @@
 package com.mytime;
 
 import com.mytime.menu.EnergyStorageMenu;
+import com.mytime.menu.FilterCardMenu;
+import com.mytime.menu.PipeMenu;
 import com.mytime.menu.GeneratorMenu;
 import com.mytime.menu.SolarPanelMenu;
 import com.mytime.menu.WindTurbineMenu;
@@ -21,6 +23,11 @@ public final class ModMenus {
             MENUS.register("solar_panel", () -> IMenuTypeExtension.create(SolarPanelMenu::new));
     public static final DeferredHolder<MenuType<?>, MenuType<EnergyStorageMenu>> ENERGY_STORAGE =
             MENUS.register("energy_storage", () -> IMenuTypeExtension.create(EnergyStorageMenu::new));
+
+    public static final DeferredHolder<MenuType<?>, MenuType<PipeMenu>> PIPE =
+            MENUS.register("pipe", () -> IMenuTypeExtension.create(PipeMenu::new));
+    public static final DeferredHolder<MenuType<?>, MenuType<FilterCardMenu>> FILTER_CARD =
+            MENUS.register("filter_card", () -> IMenuTypeExtension.create(FilterCardMenu::new));
 
     private ModMenus() {
     }
