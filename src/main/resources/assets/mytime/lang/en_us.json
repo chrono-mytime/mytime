@@ -69,7 +69,7 @@
   "gui.mytime.dir.west": "West",
   "gui.mytime.dir.east": "East",
   "gui.mytime.pipe.note": "Core face: %s",
-  "message.mytime.dismantled": "Dismantled with wrench (contents preserved)",
+  "message.mytime.dismantled": "Dismantled with wrench (items recovered to inventory)",
   "tooltip.mytime.generator.rate": "Generation: %s FE/t (%s FE per 20 ticks)",
   "tooltip.mytime.generator.capacity": "Base storage: %s FE",
   "tooltip.mytime.generator.upgrades": "32 upgrade slots, each stacking up to 32 upgrades",

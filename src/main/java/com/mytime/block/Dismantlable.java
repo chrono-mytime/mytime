@@ -1,7 +1,13 @@
 package com.mytime.block;
 
-/** Implemented by machines that can be picked up with a wrench without dropping their contents. */
+import net.minecraft.server.level.ServerPlayer;
+
+/** Implemented by machines and ducts that can be picked up with a wrench. */
 public interface Dismantlable {
-    /** Suppresses normal drop/redistribution logic because the block entity data is stored in the item. */
+    /** Suppresses normal drop/redistribution logic because the wrench handler already recovered the contents. */
     void markDismantled();
+
+    /** Moves contained items/cards/upgrades into the player's inventory (overflow drops at the player). */
+    default void recoverDismantleContents(ServerPlayer player) {
+    }
 }

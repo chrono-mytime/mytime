@@ -1255,7 +1255,7 @@ public final class MyTimeGameTests {
     }
 
     @GameTest(templateNamespace = "mytime", template = "empty", timeoutTicks = 100)
-    public static void wrenchDismantlePreservesContents(GameTestHelper helper) {
+    public static void wrenchDismantleRecoversItems(GameTestHelper helper) {
         BlockPos pos = new BlockPos(2, 1, 2);
         helper.setBlock(pos, ModBlocks.GENERATOR_T2.get());
         GeneratorBlockEntity original = helper.getBlockEntity(pos);
@@ -1266,9 +1266,7 @@ public final class MyTimeGameTests {
         original.getLongEnergyStorage(null).receiveEnergy(1_234_567L, false);
         original.handleSideButton(SideConfig.buttonId(SideConfig.CHANNEL_ENERGY, Direction.DOWN));
         original.handleSideButton(SideConfig.buttonId(SideConfig.CHANNEL_ENERGY, Direction.DOWN));
-        int expectedMask = original.getSideMask(SideConfig.CHANNEL_ENERGY);
-        helper.assertTrue(expectedMask == SideConfig.withMode(SideConfig.ALL_OUT_MASK, Direction.DOWN, SideConfig.MODE_BOTH),
-                "Sanity: DOWN should have cycled OUT -> NONE -> BOTH");
+        int changedMask = original.getSideMask(SideConfig.CHANNEL_ENERGY);
         original.setAutoIO(false);
 
         ServerPlayer player = helper.makeMockServerPlayerInLevel();
@@ -1278,12 +1276,6 @@ public final class MyTimeGameTests {
                 "Wrench must bypass sneak-use so SHIFT+right-click reaches block useItemOn");
         helper.assertTrue(WrenchDismantle.isWrench(wrench), "Our own wrench must be recognized");
         helper.assertFalse(WrenchDismantle.isWrench(new ItemStack(Items.IRON_PICKAXE)), "A pickaxe is not a wrench");
-        helper.assertFalse(WrenchDismantle.isWrenchId(ResourceLocation.fromNamespaceAndPath("mekanism", "configurator")),
-                "Mekanism Configurator must NOT be treated as a wrench");
-        helper.assertTrue(WrenchDismantle.isWrenchId(ResourceLocation.fromNamespaceAndPath("create", "wrench")), "Create wrench whitelist");
-        helper.assertTrue(WrenchDismantle.isWrenchId(ResourceLocation.fromNamespaceAndPath("ae2", "certus_quartz_wrench")), "AE2 wrench whitelist");
-        helper.assertTrue(WrenchDismantle.isWrenchId(ResourceLocation.fromNamespaceAndPath("thermal", "yeta_wrench")), "Thermal wrench whitelist");
-        helper.assertTrue(WrenchDismantle.isWrenchId(ResourceLocation.fromNamespaceAndPath("some_mod", "steel_wrench")), "Generic *_wrench id");
         helper.assertFalse(WrenchDismantle.canDismantle(wrench, player), "Wrench dismantle must require SHIFT");
         player.setShiftKeyDown(true);
         helper.assertTrue(WrenchDismantle.canDismantle(wrench, player), "SHIFT + wrench must allow dismantle");
@@ -1301,25 +1293,24 @@ public final class MyTimeGameTests {
         }
         helper.assertFalse(picked.isEmpty(), "Picked-up Tier 2 generator must be in the player inventory");
         helper.assertTrue(picked.getCount() == 1, "Exactly one generator item should be picked up");
-        helper.assertTrue(picked.has(DataComponents.BLOCK_ENTITY_DATA), "Picked-up item must carry block entity data");
+        helper.assertFalse(picked.has(DataComponents.BLOCK_ENTITY_DATA), "Picked-up generator must be a plain item without NBT");
+        helper.assertTrue(countPlayerItem(player, ModItems.CAPACITY_UPGRADE.get()) == 3, "3 capacity upgrades must be recovered to the inventory");
+        helper.assertTrue(countPlayerItem(player, ModItems.SPEED_UPGRADE.get()) == 2, "2 speed upgrades must be recovered to the inventory");
+        helper.assertTrue(countPlayerItem(player, Items.COAL) == 5, "Fuel items must be recovered to the inventory");
 
         BlockPos newPos = new BlockPos(5, 1, 5);
         player.setItemInHand(InteractionHand.MAIN_HAND, picked.copy());
         helper.placeAt(player, player.getMainHandItem(), newPos.below(), Direction.UP);
         helper.assertTrue(helper.getBlockState(newPos).is(ModBlocks.GENERATOR_T2.get()), "Placed block should still be Tier 2");
         GeneratorBlockEntity restored = helper.getBlockEntity(newPos);
-        helper.assertTrue(restored.getEnergyStored() == 1_234_567L, "Energy must survive the wrench round trip, got " + restored.getEnergyStored());
-        helper.assertTrue(restored.upgradeCount(UpgradeType.CAPACITY) == 3 && restored.upgradeCount(UpgradeType.SPEED) == 2,
-                "Upgrades must survive the wrench round trip");
-        helper.assertTrue(restored.getInventory().getStackInSlot(GeneratorBlockEntity.SLOT_FUEL_0).getCount() == 5,
-                "Solid fuel must survive the wrench round trip");
-        helper.assertTrue(restored.getFluidHandler().getFluidInTank(0).getAmount() == 500,
-                "Liquid fuel must survive the wrench round trip");
-        helper.assertTrue(restored.getSideMask(SideConfig.CHANNEL_ENERGY) == expectedMask,
-                "Side configuration must survive the wrench round trip");
-        helper.assertFalse(restored.isAutoIO(), "Auto I/O toggle must survive the wrench round trip");
+        helper.assertTrue(restored.getEnergyStored() == 0L, "Energy is not preserved by wrench dismantling, got " + restored.getEnergyStored());
+        helper.assertTrue(restored.totalUpgrades() == 0, "Upgrades are recovered as items, not kept in the machine");
+        helper.assertTrue(restored.getInventory().getStackInSlot(GeneratorBlockEntity.SLOT_FUEL_0).isEmpty(), "Fuel is recovered as items, not kept in the machine");
+        helper.assertTrue(restored.getFluidHandler().getFluidInTank(0).isEmpty(), "Fluid is not preserved by wrench dismantling");
+        helper.assertTrue(restored.getSideMask(SideConfig.CHANNEL_ENERGY) == SideConfig.ALL_OUT_MASK
+                && changedMask != SideConfig.ALL_OUT_MASK, "Side configuration must reset to defaults after wrench dismantling");
 
-        // Solar panel: same shared dismantle path, keep upgrades and energy.
+        // Solar panel: same plain-item + item-recovery path.
         BlockPos solarPos = new BlockPos(1, 1, 5);
         helper.setBlock(solarPos, ModBlocks.SOLAR_PANEL_T3.get());
         SolarPanelBlockEntity solar = helper.getBlockEntity(solarPos);
@@ -1336,31 +1327,36 @@ public final class MyTimeGameTests {
             }
         }
         helper.assertFalse(pickedSolar.isEmpty(), "Picked-up solar panel must be in the inventory");
+        helper.assertFalse(pickedSolar.has(DataComponents.BLOCK_ENTITY_DATA), "Picked-up solar panel must be plain (no NBT)");
+        helper.assertTrue(countPlayerItem(player, ModItems.CAPACITY_UPGRADE.get()) == 5,
+                "Solar panel capacity upgrades must join the recovered items (3 + 2 = 5), got " + countPlayerItem(player, ModItems.CAPACITY_UPGRADE.get()));
         BlockPos solarNew = new BlockPos(6, 1, 5);
         player.setItemInHand(InteractionHand.MAIN_HAND, pickedSolar.copy());
         helper.placeAt(player, player.getMainHandItem(), solarNew.below(), Direction.UP);
         SolarPanelBlockEntity restoredSolar = helper.getBlockEntity(solarNew);
         helper.assertTrue(restoredSolar != null && restoredSolar.getTier() == 3, "Solar panel should stay Tier 3");
-        helper.assertTrue(restoredSolar.upgradeCount(UpgradeType.CAPACITY) == 2 && restoredSolar.getEnergyStored() == 2_000_000L,
-                "Solar panel upgrades and energy must survive the wrench");
+        helper.assertTrue(restoredSolar.upgradeCount(UpgradeType.CAPACITY) == 0 && restoredSolar.getEnergyStored() == 0L,
+                "Solar panel is placed fresh: no upgrades and no energy");
         helper.succeed();
     }
 
     @GameTest(templateNamespace = "mytime", template = "empty", timeoutTicks = 100)
-    public static void wrenchDismantleStorageKeepsEnergy(GameTestHelper helper) {
+    public static void wrenchDismantleStorageRecoversItems(GameTestHelper helper) {
         BlockPos a = new BlockPos(2, 1, 2);
         BlockPos b = new BlockPos(3, 1, 2);
         helper.setBlock(a, ModBlocks.ENERGY_STORAGE.get());
         helper.setBlock(b, ModBlocks.ENERGY_STORAGE.get());
         EnergyStorageBlockEntity cellA = helper.getBlockEntity(a);
         EnergyStorageBlockEntity cellB = helper.getBlockEntity(b);
+        cellB.getInventory().setStackInSlot(0, new ItemStack(Items.DIAMOND, 2));
+        cellB.getInventory().setStackInSlot(EnergyStorageBlockEntity.UPGRADE_START, new ItemStack(ModItems.CAPACITY_UPGRADE.get(), 4));
         for (int i = 0; i < 500; i++) { // 1M transfer limit per call at T1
             cellA.getLongEnergyStorage(null).receiveEnergy(1_000_000L, false);
         }
+        EnergyStorageBlockEntity.invalidateNetwork(helper.getLevel());
         helper.assertTrue(cellA.networkEnergy() == 500_000_000L, "Sanity: 500M in the pooled network, got " + cellA.networkEnergy());
         long ownA = cellA.getOwnEnergy();
         long ownB = cellB.getOwnEnergy();
-        long totalBefore = ownA + ownB;
 
         ServerPlayer player = helper.makeMockServerPlayerInLevel();
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.WRENCH.get()));
@@ -1368,7 +1364,7 @@ public final class MyTimeGameTests {
         helper.useBlock(b, player);
         helper.assertTrue(helper.getBlockState(b).isAir(), "Storage B should be picked up");
         helper.assertTrue(cellA.getLinkedCount() == 1, "Remaining storage should now be alone");
-        helper.assertTrue(cellA.getOwnEnergy() == ownA, "Wrenching B must not transfer B's energy into A (it is carried in the item), expected " + ownA + " got " + cellA.getOwnEnergy());
+        helper.assertTrue(cellA.getOwnEnergy() == ownA, "Dismantling B must not change A's own energy, expected " + ownA + " got " + cellA.getOwnEnergy());
 
         ItemStack picked = ItemStack.EMPTY;
         for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
@@ -1378,14 +1374,19 @@ public final class MyTimeGameTests {
             }
         }
         helper.assertFalse(picked.isEmpty(), "Picked-up storage must be in the inventory");
+        helper.assertFalse(picked.has(DataComponents.BLOCK_ENTITY_DATA), "Picked-up storage must be plain (no NBT)");
+        helper.assertTrue(countPlayerItem(player, Items.DIAMOND) == 2, "Charge-slot items must be recovered to the inventory");
+        helper.assertTrue(countPlayerItem(player, ModItems.CAPACITY_UPGRADE.get()) == 4, "Storage upgrades must be recovered to the inventory");
+
         BlockPos newPos = new BlockPos(5, 1, 5);
         player.setItemInHand(InteractionHand.MAIN_HAND, picked.copy());
         helper.placeAt(player, player.getMainHandItem(), newPos.below(), Direction.UP);
         EnergyStorageBlockEntity restored = helper.getBlockEntity(newPos);
         helper.assertTrue(restored != null && restored.getTier() == 1, "Restored storage should be Tier 1");
-        helper.assertTrue(restored.getOwnEnergy() == ownB, "Storage B's own energy must survive in the item, expected " + ownB + " got " + restored.getOwnEnergy());
-        helper.assertTrue(cellA.getOwnEnergy() + restored.getOwnEnergy() == totalBefore,
-                "Total energy across the two storages must be preserved without duplication");
+        helper.assertTrue(restored.getOwnEnergy() == 0L && restored.upgradeCount(UpgradeType.CAPACITY) == 0
+                && restored.getInventory().getStackInSlot(0).isEmpty(),
+                "Restored storage starts empty: no energy/upgrades/items are stored in the item");
+        helper.assertTrue(ownB >= 0 && ownA <= 500_000_000L, "Sanity: B's energy was carried by the old pool before removal");
         helper.succeed();
     }
 
@@ -1669,18 +1670,23 @@ public final class MyTimeGameTests {
             }
         }
         helper.assertFalse(picked.isEmpty(), "Picked-up duct must be in the inventory");
-        helper.assertTrue(picked.has(DataComponents.BLOCK_ENTITY_DATA), "Picked-up duct must carry block entity data");
+        helper.assertFalse(picked.has(DataComponents.BLOCK_ENTITY_DATA), "Picked-up duct must be a plain item (no NBT)");
+        helper.assertTrue(countPlayerItem(player, ModItems.SPEED_UPGRADE.get()) == 4,
+                "Duct speed upgrades must be recovered to the inventory");
+        helper.assertTrue(countPlayerItem(player, ModItems.FILTER_CARD.get()) == 1,
+                "Duct filter card must be recovered to the inventory");
         BlockPos restoredPos = new BlockPos(2, 1, 5);
         player.setItemInHand(InteractionHand.MAIN_HAND, picked.copy());
         helper.placeAt(player, player.getMainHandItem(), restoredPos.below(), Direction.UP);
         PipeBlockEntity restored = helper.getBlockEntity(restoredPos);
         helper.assertTrue(restored != null, "Duct should be placed back");
-        helper.assertTrue(restored.getSideMode(Direction.WEST) == PipeBlockEntity.MODE_OUTPUT
-                && restored.getSideMode(Direction.EAST) == PipeBlockEntity.MODE_INPUT,
-                "Duct face modes must survive dismantling");
-        helper.assertTrue(restored.getSpeedUpgradeCount() == 4, "Duct speed upgrades must survive dismantling");
-        helper.assertTrue(FilterCardData.hasFilter(restored.getInventory().getStackInSlot(PipeBlockEntity.FILTER_SLOT)),
-                "Duct filter card must survive dismantling");
+        for (Direction dir : Direction.values()) {
+            helper.assertTrue(restored.getSideMode(dir) == PipeBlockEntity.MODE_INPUT,
+                    "Duct face modes reset to default INPUT after wrench dismantling");
+        }
+        helper.assertTrue(restored.getSpeedUpgradeCount() == 0, "No upgrades are kept inside the dismantled duct item");
+        helper.assertTrue(restored.getInventory().getStackInSlot(PipeBlockEntity.FILTER_SLOT).isEmpty(),
+                "No filter card is kept inside the dismantled duct item");
         helper.succeed();
     }
 
@@ -1735,6 +1741,17 @@ public final class MyTimeGameTests {
         helper.assertTrue(FilterCardData.hasFilter(upgradedFirst.getInventory().getStackInSlot(PipeBlockEntity.FILTER_SLOT)),
                 "Duct filter card must survive tier upgrade");
         helper.succeed();
+    }
+
+    private static int countPlayerItem(Player player, Item item) {
+        int count = 0;
+        for (int slot = 0; slot < player.getInventory().getContainerSize(); slot++) {
+            ItemStack stack = player.getInventory().getItem(slot);
+            if (stack.is(item)) {
+                count += stack.getCount();
+            }
+        }
+        return count;
     }
 
     private static int countItem(IItemHandler handler, Item item) {

@@ -16,6 +16,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.world.entity.player.Inventory;
@@ -95,6 +96,7 @@ public class EnergyStorageBlockEntity extends SideConfigurableBlockEntity implem
 
     private long energy;
     private boolean upgrading;
+    private boolean recoveringDismantle;
     private int outputCursor;
 
     /** Cached upgrade counts, refreshed whenever the inventory changes (never scanned per tick). */
@@ -800,6 +802,26 @@ public class EnergyStorageBlockEntity extends SideConfigurableBlockEntity implem
     }
 
     @Override
+    public void recoverDismantleContents(ServerPlayer player) {
+        if (level == null || level.isClientSide) {
+            return;
+        }
+        recoveringDismantle = true;
+        for (int slot = 0; slot < inventory.getSlots(); slot++) {
+            ItemStack stack = inventory.getStackInSlot(slot);
+            if (stack.isEmpty()) {
+                continue;
+            }
+            ItemStack copy = stack.copy();
+            inventory.setStackInSlot(slot, ItemStack.EMPTY);
+            if (!player.getInventory().add(copy)) {
+                player.drop(copy, false);
+            }
+        }
+        recoveringDismantle = false;
+    }
+
+    @Override
     public void markDismantled() {
         // Suppress normal drops/redistribution: the block entity NBT goes into the picked-up item.
         this.upgrading = true;
@@ -1084,6 +1106,9 @@ public class EnergyStorageBlockEntity extends SideConfigurableBlockEntity implem
 
         @Override
         protected void onContentsChanged(int slot) {
+            if (recoveringDismantle) {
+                return;
+            }
             if (slot >= UPGRADE_START) {
                 refreshUpgradeCache();
                 if (level != null && !level.isClientSide) {

@@ -69,7 +69,7 @@
   "gui.mytime.dir.west": "西",
   "gui.mytime.dir.east": "东",
   "gui.mytime.pipe.note": "管芯面：%s",
-  "message.mytime.dismantled": "已用扳手拆下（保留内部数据）",
+  "message.mytime.dismantled": "已用扳手拆下（物品已回收至背包）",
   "tooltip.mytime.generator.rate": "发电量：%s FE/t（每 20 tick %s FE）",
   "tooltip.mytime.generator.capacity": "基础储能：%s FE",
   "tooltip.mytime.generator.upgrades": "内置 32 个插件槽，每槽可堆叠 32 个插件",

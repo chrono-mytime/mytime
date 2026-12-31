@@ -4,6 +4,7 @@
 
 | 版本 | 发布时间 | 概要 | 完整说明 | GitHub Release |
 |---|---|---|---|---|
+| v1.6.4 | 2026-12-31 | 扳手拆卸改为直接给普通方块物品到背包（不再保存 NBT/面模式/电量/液体），升级插件、燃料、充电槽物品、过滤卡等内部物品一并回收到背包；41 项 GameTest 通过 | [v1.6.4.md](versions/v1.6.4.md) | [v1.6.4](https://github.com/chrono-mytime/mytime/releases/tag/v1.6.4) |
 | v1.6.3 | 2026-12-31 | 修复扳手潜行+右键失效（WrenchItem 未覆写 doesSneakBypassUse，客户端跳过方块交互导致导管无法切换输出面/无法连接机器/无法拆卸）；细化孤立导管拆卸判定；41 项 GameTest 通过 | [v1.6.3.md](versions/v1.6.3.md) | [v1.6.3](https://github.com/chrono-mytime/mytime/releases/tag/v1.6.3) |
 | v1.6.2 | 2026-12-31 | 精简物品提示：拆卸扳手只保留一行操作说明，升阶核心只保留升级目标与使用方式；41 项 GameTest 全部通过 | [v1.6.2.md](versions/v1.6.2.md) | [v1.6.2](https://github.com/chrono-mytime/mytime/releases/tag/v1.6.2) |
 | v1.6.1 | 2026-12-31 | 导管升阶改为有序合成（8 根同级导管围 1 个升阶核心 → 8 根下一级导管）；已放置导管可用升阶核心右键批量升阶（同级连通最多 8 根，保留面模式/插件/过滤卡）；41 项 GameTest 通过 | [v1.6.1.md](versions/v1.6.1.md) | [v1.6.1](https://github.com/chrono-mytime/mytime/releases/tag/v1.6.1) |
