@@ -17,7 +17,6 @@ public final class WrenchItem extends Item {
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
         tooltip.add(Component.translatable("tooltip.mytime.wrench").withStyle(ChatFormatting.GRAY));
-        tooltip.add(Component.translatable("tooltip.mytime.wrench.modded").withStyle(ChatFormatting.DARK_GRAY));
         super.appendHoverText(stack, context, tooltip, flag);
     }
 }

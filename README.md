@@ -1,4 +1,4 @@
-# 我的时间 (My Time) — Minecraft 1.21.1 NeoForge 模组 v1.6.1（ai助力开发）
+# 我的时间 (My Time) — Minecraft 1.21.1 NeoForge 模组 v1.6.2（ai助力开发）
 
 一个围绕 FE 电力的科技模组：五级燃料发电机、五级风力发电机（带旋转扇叶）、五级太阳能板、可堆叠升级插件（每装 1 个插件，速度 ×2，直到插槽堆满）、逐面输入/输出面配置（参考 Mekanism）、五级储电器与多台并联扩容、五级多通道导管（能量/物品/液体/化学品）与过滤卡，以及标准 FE 能力兼容。
 
@@ -6,14 +6,14 @@
 - **加载器**：NeoForge 21.1.x（开发与测试使用 21.1.268，运行依赖写为 `[21.1.0,)`）
 - **Java**：21
 - **模组 ID**：`mytime`
-- **版本**：**1.6.1**
-- **成品 JAR**：`mytime-1.21.1-neoforge-1.6.1.jar`（直接放进 `mods/` 即可）
+- **版本**：**1.6.2**
+- **成品 JAR**：`mytime-1.21.1-neoforge-1.6.2.jar`（直接放进 `mods/` 即可）
 
 ---
 
 ## 0. 版本说明
 
-当前版本 **v1.6.1** 的更新说明见 [versions/v1.6.1.md](versions/v1.6.1.md)。每个版本独立一份文档；完整更新历史见 [HISTORY.md](HISTORY.md)，各版本文档索引见 [versions/INDEX.md](versions/INDEX.md)。
+当前版本 **v1.6.2** 的更新说明见 [versions/v1.6.2.md](versions/v1.6.2.md)。每个版本独立一份文档；完整更新历史见 [HISTORY.md](HISTORY.md)，各版本文档索引见 [versions/INDEX.md](versions/INDEX.md)。
 
 ---
 
@@ -232,9 +232,9 @@ NeoForge 标准 `IEnergyStorage` 的存储量、容量与单次收发都是 `int
 
 ---
 
-## 11. 验证情况（v1.6.1）
+## 11. 验证情况（v1.6.2）
 
-- **GameTest：41 项全部通过**（`gradle runGameTestServer`，日志 `All 41 required tests passed`），v1.6.1 新增 1 项（导管有序升阶配方与右键最多 8 根批量升阶、数据保留）；v1.6.0 新增 3 项（能量/物品/液体导管传输、过滤卡物品与标签标记、导管等级/模式/速度/潜行扳手数据保持）并将既有扳手测试改为潜行 + 右键；v1.5.1 新增 2 项（配置倍率/上限影响实际发电、四类 BE 更新包与更新 tag）；v1.5.0 新增 2 项（2^60 防溢出、伪造 BLOCK_ENTITY_DATA 校验）并在扳手测试中覆盖白名单/Configurator 排除/requireSneak；v1.4.0 新增 2 项扳手拆卸/还原（发电机、太阳能板、储电器）；v1.3.1 新增 1 项风机不遮挡邻居 / 小型碰撞形状测试；v1.3.0 相对 v1.2.0 新增 7 项（天空白名单、长能量能力、自动 I/O 限流与满箱、速度封顶边界、非法按钮、并网上限、拆分截断）。
+- **GameTest：41 项全部通过**（`gradle runGameTestServer`，日志 `All 41 required tests passed`），v1.6.2 仅精简提示文本未新增测试；v1.6.1 新增 1 项（导管有序升阶配方与右键最多 8 根批量升阶、数据保留）；v1.6.0 新增 3 项（能量/物品/液体导管传输、过滤卡物品与标签标记、导管等级/模式/速度/潜行扳手数据保持）并将既有扳手测试改为潜行 + 右键；v1.5.1 新增 2 项（配置倍率/上限影响实际发电、四类 BE 更新包与更新 tag）；v1.5.0 新增 2 项（2^60 防溢出、伪造 BLOCK_ENTITY_DATA 校验）并在扳手测试中覆盖白名单/Configurator 排除/requireSneak；v1.4.0 新增 2 项扳手拆卸/还原（发电机、太阳能板、储电器）；v1.3.1 新增 1 项风机不遮挡邻居 / 小型碰撞形状测试；v1.3.0 相对 v1.2.0 新增 7 项（天空白名单、长能量能力、自动 I/O 限流与满箱、速度封顶边界、非法按钮、并网上限、拆分截断）。
   - 露天透明白名单：玻璃/水/树叶/屏障透明、石头遮挡；非相邻变化通过定期刷新生效；
   - 长能量能力：T5 储电器容量 16B、长能力存入/取出 2.16B（>int），标准 FE 视图截断为 2,147,483,647；
   - 自动 I/O 上限：74 个 I/O 插件被封顶到 64 物品 / 8,000 mB；满箱时副产物留在机器内不丢失；
@@ -271,7 +271,7 @@ python3 -m pip install pillow
 python3 tools/generate_assets.py         # 生成像素贴图
 python3 tools/generate_resources.py      # 生成 JSON 资源/语言/配方
 python3 tools/restore_structure_nbt.py   # 还原 GameTest 的 empty.nbt
-gradle build                             # 生成 build/libs/mytime-1.21.1-neoforge-1.6.1.jar
+gradle build                             # 生成 build/libs/mytime-1.21.1-neoforge-1.6.2.jar
 gradle runGameTestServer                 # 运行 41 项 GameTest
 ```
 
