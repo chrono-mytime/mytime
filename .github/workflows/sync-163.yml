@@ -28,7 +28,7 @@ jobs:
         if: steps.check.outputs.done == '0'
         run: |
           set -e
-          curl -fsSL "https://aka.doubaocdn.com/s/QbcEHxPy3q" -o /tmp/mytime163.zip
+          curl -fL --retry 8 --retry-all-errors --retry-delay 3 --connect-timeout 20 --max-time 180 "https://aka.doubaocdn.com/s/lwrU4fhKCv" -o /tmp/mytime163.zip
           unzip -q -o /tmp/mytime163.zip -d .
       - name: Commit and push
         if: steps.check.outputs.done == '0'
