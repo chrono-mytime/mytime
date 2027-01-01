@@ -65,7 +65,7 @@ public class PipeBlockEntity extends BlockEntity implements Dismantlable, MenuPr
     public static final int MODE_NONE = 0;
     public static final int MODE_INPUT = 1;
     public static final int MODE_OUTPUT = 2;
-    public static final int DEFAULT_MODE = MODE_INPUT;
+    public static final int DEFAULT_MODE = MODE_OUTPUT;
 
     public static final int DATA_TIER = 0;
     public static final int DATA_SPEED_UPGRADES = 1;
@@ -306,7 +306,7 @@ public class PipeBlockEntity extends BlockEntity implements Dismantlable, MenuPr
 
     public int cycleSideMode(Direction dir) {
         int current = getSideMode(dir);
-        int next = current == MODE_INPUT ? MODE_OUTPUT : current == MODE_OUTPUT ? MODE_NONE : MODE_INPUT;
+        int next = current == MODE_OUTPUT ? MODE_INPUT : current == MODE_INPUT ? MODE_NONE : MODE_OUTPUT;
         setSideMode(dir, next);
         return next;
     }

@@ -1522,6 +1522,8 @@ public final class MyTimeGameTests {
         EnergyStorageBlockEntity dstStorage = helper.getBlockEntity(dstE);
         srcStorage.getLongEnergyStorage(null).receiveEnergy(500_000L, false);
         PipeBlockEntity pipeEnergy = helper.getBlockEntity(pipeE);
+        helper.assertTrue(pipeEnergy.getSpeedUpgradeCount() == 0 && pipeEnergy.getSpeedMultiplier() == 1.0D,
+                "Ducts must work without any speed upgrades (base multiplier 1x)");
         pipeEnergy.setSideMode(Direction.WEST, PipeBlockEntity.MODE_INPUT);
         pipeEnergy.setSideMode(Direction.EAST, PipeBlockEntity.MODE_OUTPUT);
         PipeBlockEntity.invalidateNetwork(level);
@@ -1650,16 +1652,16 @@ public final class MyTimeGameTests {
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.WRENCH.get()));
         BlockPos absPipe = helper.absolutePos(pipePos);
         PipeBlockEntity pipe = helper.getBlockEntity(pipePos);
-        helper.assertTrue(pipe.getSideMode(Direction.EAST) == PipeBlockEntity.MODE_INPUT, "Arm side starts as INPUT");
+        helper.assertTrue(pipe.getSideMode(Direction.EAST) == PipeBlockEntity.MODE_OUTPUT, "Arm side starts as OUTPUT");
 
-        // Clicking the arm cycles THAT side: INPUT -> OUTPUT -> NONE -> INPUT.
+        // Clicking the arm cycles THAT side: OUTPUT -> INPUT -> NONE -> OUTPUT.
         BlockHitResult eastArmHit = new BlockHitResult(
                 new Vec3(absPipe.getX() + 0.9D, absPipe.getY() + 0.5D, absPipe.getZ() + 0.5D),
                 Direction.EAST, absPipe, false);
         pipeState.useItemOn(player.getMainHandItem(), helper.getLevel(), player, InteractionHand.MAIN_HAND, eastArmHit);
         helper.assertTrue(helper.getBlockState(pipePos).is(ModBlocks.PIPE_T1.get()), "Arm click must not dismantle the duct");
-        helper.assertTrue(pipe.getSideMode(Direction.EAST) == PipeBlockEntity.MODE_OUTPUT,
-                "Arm click must cycle that arm's side from INPUT to OUTPUT");
+        helper.assertTrue(pipe.getSideMode(Direction.EAST) == PipeBlockEntity.MODE_INPUT,
+                "Arm click must cycle that arm's side from OUTPUT to INPUT");
         // Clicking the top face of the east arm must still target the EAST arm, not UP.
         BlockHitResult eastArmTopHit = new BlockHitResult(
                 new Vec3(absPipe.getX() + 0.9D, absPipe.getY() + 0.6875D, absPipe.getZ() + 0.5D),
@@ -1667,12 +1669,12 @@ public final class MyTimeGameTests {
         helper.getBlockState(pipePos).useItemOn(player.getMainHandItem(), helper.getLevel(), player,
                 InteractionHand.MAIN_HAND, eastArmTopHit);
         helper.assertTrue(pipe.getSideMode(Direction.EAST) == PipeBlockEntity.MODE_NONE
-                && pipe.getSideMode(Direction.UP) == PipeBlockEntity.MODE_INPUT,
+                && pipe.getSideMode(Direction.UP) == PipeBlockEntity.MODE_OUTPUT,
                 "Clicking an arm's side face must cycle the arm's own side, not the hit face normal");
         helper.getBlockState(pipePos).useItemOn(player.getMainHandItem(), helper.getLevel(), player,
                 InteractionHand.MAIN_HAND, eastArmHit);
-        helper.assertTrue(pipe.getSideMode(Direction.EAST) == PipeBlockEntity.MODE_INPUT,
-                "Arm click cycles NONE back to INPUT");
+        helper.assertTrue(pipe.getSideMode(Direction.EAST) == PipeBlockEntity.MODE_OUTPUT,
+                "Arm click cycles NONE back to OUTPUT");
 
         // Core click with SHIFT+wrench dismantles, even when it is the only duct left next to a machine.
         BlockHitResult coreHit = new BlockHitResult(
@@ -1721,11 +1723,11 @@ public final class MyTimeGameTests {
         helper.setBlock(neighbor, ModBlocks.PIPE_T1.get());
         PipeBlockEntity pipe = helper.getBlockEntity(pos);
         for (Direction dir : Direction.values()) {
-            helper.assertTrue(pipe.getSideMode(dir) == PipeBlockEntity.MODE_INPUT, "Default duct face mode must be INPUT");
+            helper.assertTrue(pipe.getSideMode(dir) == PipeBlockEntity.MODE_OUTPUT, "Default duct face mode must be OUTPUT");
         }
-        helper.assertTrue(pipe.cycleSideMode(Direction.EAST) == PipeBlockEntity.MODE_OUTPUT, "INPUT -> OUTPUT");
-        helper.assertTrue(pipe.cycleSideMode(Direction.EAST) == PipeBlockEntity.MODE_NONE, "OUTPUT -> NONE");
-        helper.assertTrue(pipe.cycleSideMode(Direction.EAST) == PipeBlockEntity.MODE_INPUT, "NONE -> INPUT");
+        helper.assertTrue(pipe.cycleSideMode(Direction.EAST) == PipeBlockEntity.MODE_INPUT, "OUTPUT -> INPUT");
+        helper.assertTrue(pipe.cycleSideMode(Direction.EAST) == PipeBlockEntity.MODE_NONE, "INPUT -> NONE");
+        helper.assertTrue(pipe.cycleSideMode(Direction.EAST) == PipeBlockEntity.MODE_OUTPUT, "NONE -> OUTPUT");
 
         pipe.getInventory().setStackInSlot(0, new ItemStack(ModItems.SPEED_UPGRADE.get(), 4));
         helper.assertTrue(pipe.getSpeedUpgradeCount() == 4, "4 speed upgrades installed");
@@ -1744,7 +1746,7 @@ public final class MyTimeGameTests {
         player.setItemInHand(InteractionHand.MAIN_HAND, wrench);
         helper.assertFalse(WrenchDismantle.canDismantle(wrench, player), "Duct dismantle must require SHIFT");
         player.setShiftKeyDown(true);
-        pipe.cycleSideMode(Direction.WEST); // OUTPUT before dismantling
+        pipe.cycleSideMode(Direction.WEST); // cycle before dismantling
         helper.assertTrue(WrenchDismantle.tryDismantle(helper.getLevel(), helper.absolutePos(pos), player),
                 "SHIFT + wrench must dismantle the duct and keep its data");
         helper.assertTrue(helper.getBlockState(pos).isAir(), "Duct block should be removed");
@@ -1767,8 +1769,8 @@ public final class MyTimeGameTests {
         PipeBlockEntity restored = helper.getBlockEntity(restoredPos);
         helper.assertTrue(restored != null, "Duct should be placed back");
         for (Direction dir : Direction.values()) {
-            helper.assertTrue(restored.getSideMode(dir) == PipeBlockEntity.MODE_INPUT,
-                    "Duct face modes reset to default INPUT after wrench dismantling");
+            helper.assertTrue(restored.getSideMode(dir) == PipeBlockEntity.MODE_OUTPUT,
+                    "Duct face modes reset to default OUTPUT after wrench dismantling");
         }
         helper.assertTrue(restored.getSpeedUpgradeCount() == 0, "No upgrades are kept inside the dismantled duct item");
         helper.assertTrue(restored.getInventory().getStackInSlot(PipeBlockEntity.FILTER_SLOT).isEmpty(),
