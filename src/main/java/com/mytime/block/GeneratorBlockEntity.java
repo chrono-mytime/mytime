@@ -461,7 +461,7 @@ public class GeneratorBlockEntity extends SideConfigurableBlockEntity implements
             remainingFuel.shrink(1);
             inventory.setStackInSlot(slot, remainingFuel.isEmpty() ? ItemStack.EMPTY : remainingFuel);
             if (!remainder.isEmpty()) {
-                addResidue(remainder);
+                storeResidueOrDrop(remainder);
             }
 
             fuelTicksRemaining = burnTime;
@@ -653,7 +653,7 @@ public class GeneratorBlockEntity extends SideConfigurableBlockEntity implements
                 ItemStack refund = destination.insertItem(slot, extracted, false);
                 int count = extracted.getCount() - refund.getCount();
                 if (!refund.isEmpty()) {
-                    addResidue(refund);
+                    storeResidueOrDrop(refund);
                 }
                 if (count > 0) {
                     remaining -= count;
@@ -721,6 +721,14 @@ public class GeneratorBlockEntity extends SideConfigurableBlockEntity implements
         }
         return ItemStack.isSameItemSameComponents(current, stack)
                 && current.getCount() + stack.getCount() <= Math.min(current.getMaxStackSize(), inventory.getSlotLimit(SLOT_RESIDUE));
+    }
+
+    /** Stores residue in the output slot; any overflow is dropped at the generator instead of being lost. */
+    private void storeResidueOrDrop(ItemStack stack) {
+        ItemStack leftover = addResidue(stack);
+        if (!leftover.isEmpty() && level != null && !level.isClientSide) {
+            Block.popResource(level, worldPosition, leftover);
+        }
     }
 
     /** Adds residue (for example an empty bucket) to the output slot; returns whatever did not fit. */

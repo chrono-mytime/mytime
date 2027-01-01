@@ -1,6 +1,7 @@
 """Export all Java sources of the My Time mod into a single formatted Word (.docx) file."""
 from pathlib import Path
 import re
+from datetime import date
 
 from docx import Document
 from docx.shared import Pt, Cm, RGBColor
@@ -141,7 +142,7 @@ info = [
     ('对应成品', f'mytime-1.21.1-neoforge-{VERSION}.jar'),
     ('Java 源文件', f'{len(FILES)} 个'),
     ('代码总行数', f'{total_lines:,} 行'),
-    ('生成日期', '2026-12-30'),
+    ('生成日期', date.today().isoformat()),
 ]
 t = doc.add_table(rows=len(info), cols=2)
 t.alignment = WD_TABLE_ALIGNMENT.CENTER
