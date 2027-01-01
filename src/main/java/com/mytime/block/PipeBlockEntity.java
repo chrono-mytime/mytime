@@ -302,9 +302,6 @@ public class PipeBlockEntity extends BlockEntity implements Dismantlable, MenuPr
     public void setSideMode(Direction dir, int mode) {
         sideModes[dir.ordinal()] = (byte) (mode & 3);
         setChanged();
-        if (level != null && !level.isClientSide) {
-            level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_ALL);
-        }
     }
 
     public int cycleSideMode(Direction dir) {

@@ -4,6 +4,7 @@
 
 | 版本 | 说明文档 |
 |---|---|
+| v1.6.7 | [v1.6.7.md](versions/v1.6.7.md) |
 | v1.6.6 | [v1.6.6.md](versions/v1.6.6.md) |
 | v1.6.5 | [v1.6.5.md](versions/v1.6.5.md) |
 | v1.6.4 | [v1.6.4.md](versions/v1.6.4.md) |

@@ -90,9 +90,9 @@ public class PipeScreen extends AbstractContainerScreen<PipeMenu> {
 
     private void graphModeLine(GuiGraphics graphics, int x, int y, Direction a, Direction b, Direction c, int dy) {
         String text = Component.translatable("gui.mytime.pipe.modes",
-                Component.translatable("gui.mytime.dir." + a.getName()), modeName(a),
-                Component.translatable("gui.mytime.dir." + b.getName()), modeName(b),
-                Component.translatable("gui.mytime.dir." + c.getName()), modeName(c)).getString();
+                Component.translatable("gui.mytime.dir." + a.getName()).getString(), modeName(a),
+                Component.translatable("gui.mytime.dir." + b.getName()).getString(), modeName(b),
+                Component.translatable("gui.mytime.dir." + c.getName()).getString(), modeName(c)).getString();
         int color = 0xFFA8B8CE;
         if (a == Direction.NORTH) {
             graphics.drawString(this.font, text, x + 8, y + dy, color, false);
@@ -106,9 +106,4 @@ public class PipeScreen extends AbstractContainerScreen<PipeMenu> {
         return Component.translatable("message.mytime.pipe_mode." + (mode == PipeBlockEntity.MODE_OUTPUT ? "output" : mode == PipeBlockEntity.MODE_NONE ? "none" : "input")).getString();
     }
 
-    @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        super.render(graphics, mouseX, mouseY, partialTick);
-        this.renderTooltip(graphics, mouseX, mouseY);
-    }
 }

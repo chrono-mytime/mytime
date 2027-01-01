@@ -28,6 +28,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -1493,6 +1494,16 @@ public final class MyTimeGameTests {
             CompoundTag tag = be.getUpdateTag(helper.getLevel().registryAccess());
             helper.assertTrue(tag != null && tag.contains("Energy"), be.getClass().getSimpleName() + " update tag must contain persistent data");
         }
+        BlockPos pipePos = new BlockPos(2, 1, 4);
+        helper.setBlock(pipePos, ModBlocks.PIPE_T1.get());
+        PipeBlockEntity pipe = helper.getBlockEntity(pipePos);
+        helper.assertTrue(pipe != null && pipe.getUpdatePacket() != null, "Pipe must provide an update packet");
+        CompoundTag pipeTag = pipe.getUpdateTag(helper.getLevel().registryAccess());
+        helper.assertTrue(pipeTag != null && pipeTag.contains("SideModes"), "Pipe update tag must contain side modes");
+        pipe.setSideMode(Direction.EAST, PipeBlockEntity.MODE_OUTPUT);
+        helper.assertTrue(pipe.getUpdatePacket().getTag() != null
+                        && pipe.getUpdatePacket().getTag().contains("SideModes", Tag.TAG_INT_ARRAY),
+                "Pipe update packet must serialize its side modes");
         helper.succeed();
     }
 
@@ -1634,35 +1645,48 @@ public final class MyTimeGameTests {
         helper.assertTrue(pipeState.getValue(PipeBlock.EAST),
                 "A lone duct next to a machine must render a connecting arm toward the machine");
 
-        // Core click with SHIFT+wrench still cycles the clicked face mode (input -> output)
         ServerPlayer player = helper.makeMockServerPlayerInLevel();
         player.setShiftKeyDown(true);
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.WRENCH.get()));
         BlockPos absPipe = helper.absolutePos(pipePos);
+        PipeBlockEntity pipe = helper.getBlockEntity(pipePos);
+        helper.assertTrue(pipe.getSideMode(Direction.EAST) == PipeBlockEntity.MODE_INPUT, "Arm side starts as INPUT");
+
+        // Clicking the arm cycles THAT side: INPUT -> OUTPUT -> NONE -> INPUT.
+        BlockHitResult eastArmHit = new BlockHitResult(
+                new Vec3(absPipe.getX() + 0.9D, absPipe.getY() + 0.5D, absPipe.getZ() + 0.5D),
+                Direction.EAST, absPipe, false);
+        pipeState.useItemOn(player.getMainHandItem(), helper.getLevel(), player, InteractionHand.MAIN_HAND, eastArmHit);
+        helper.assertTrue(helper.getBlockState(pipePos).is(ModBlocks.PIPE_T1.get()), "Arm click must not dismantle the duct");
+        helper.assertTrue(pipe.getSideMode(Direction.EAST) == PipeBlockEntity.MODE_OUTPUT,
+                "Arm click must cycle that arm's side from INPUT to OUTPUT");
+        // Clicking the top face of the east arm must still target the EAST arm, not UP.
+        BlockHitResult eastArmTopHit = new BlockHitResult(
+                new Vec3(absPipe.getX() + 0.9D, absPipe.getY() + 0.6875D, absPipe.getZ() + 0.5D),
+                Direction.UP, absPipe, false);
+        helper.getBlockState(pipePos).useItemOn(player.getMainHandItem(), helper.getLevel(), player,
+                InteractionHand.MAIN_HAND, eastArmTopHit);
+        helper.assertTrue(pipe.getSideMode(Direction.EAST) == PipeBlockEntity.MODE_NONE
+                && pipe.getSideMode(Direction.UP) == PipeBlockEntity.MODE_INPUT,
+                "Clicking an arm's side face must cycle the arm's own side, not the hit face normal");
+        helper.getBlockState(pipePos).useItemOn(player.getMainHandItem(), helper.getLevel(), player,
+                InteractionHand.MAIN_HAND, eastArmHit);
+        helper.assertTrue(pipe.getSideMode(Direction.EAST) == PipeBlockEntity.MODE_INPUT,
+                "Arm click cycles NONE back to INPUT");
+
+        // Core click with SHIFT+wrench dismantles, even when it is the only duct left next to a machine.
         BlockHitResult coreHit = new BlockHitResult(
                 new Vec3(absPipe.getX() + 0.5D, absPipe.getY() + 0.6875D, absPipe.getZ() + 0.5D),
                 Direction.UP, absPipe, false);
         pipeState.useItemOn(player.getMainHandItem(), helper.getLevel(), player, InteractionHand.MAIN_HAND, coreHit);
-        helper.assertTrue(helper.getBlockState(pipePos).is(ModBlocks.PIPE_T1.get()),
-                "Clicking the core of a connected duct with SHIFT+wrench must cycle face mode, not dismantle it");
-        PipeBlockEntity pipe = helper.getBlockEntity(pipePos);
-        helper.assertTrue(pipe.getSideMode(Direction.UP) == PipeBlockEntity.MODE_OUTPUT,
-                "Core click should cycle the clicked face from INPUT to OUTPUT");
-
-        // Arm click with SHIFT+wrench dismantles even when this is the only duct (no adjacent ducts)
-        BlockHitResult armHit = new BlockHitResult(
-                new Vec3(absPipe.getX() + 0.9D, absPipe.getY() + 0.5D, absPipe.getZ() + 0.5D),
-                Direction.EAST, absPipe, false);
-        helper.getBlockState(pipePos).useItemOn(player.getMainHandItem(), helper.getLevel(), player,
-                InteractionHand.MAIN_HAND, armHit);
         helper.assertTrue(helper.getBlockState(pipePos).isAir(),
-                "SHIFT+wrench on the machine-side arm of a lone duct must dismantle it");
+                "SHIFT+wrench on the core of a lone duct must dismantle it");
         helper.assertTrue(helper.getBlockState(machinePos).is(ModBlocks.GENERATOR_T1.get()),
                 "Dismantling the duct must not remove the adjacent machine");
         helper.assertTrue(countPlayerItem(player, ModItems.PIPE_T1.get()) == 1,
                 "Dismantled duct item must go into the player inventory");
 
-        // Completely unconnected duct (no arms): core click with SHIFT+wrench dismantles directly
+        // Completely unconnected duct (no arms): core click with SHIFT+wrench dismantles directly.
         BlockPos lonePos = new BlockPos(1, 1, 6);
         helper.setBlock(lonePos, ModBlocks.PIPE_T1.get());
         BlockState loneState = helper.getBlockState(lonePos);

@@ -200,22 +200,46 @@ public class PipeBlock extends BaseEntityBlock {
         return createTickerHelper(type, ModBlockEntities.PIPE.get(), PipeBlockEntity::serverTick);
     }
 
-    private static boolean hasAnyConnection(BlockState state) {
-        for (Direction dir : Direction.values()) {
-            if (state.getValue(connectionProperty(dir))) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    /** True when the hit point is on one of the narrow arms (outside the central 5..11 core box). */
-    private static boolean isArmHit(BlockHitResult hitResult, BlockPos pos) {
+    /**
+     * Returns which connected arm the player clicked, or null when the central core was clicked.
+     * Arms extend past the 5..11 core box; the coordinate with the largest overshoot past that
+     * box identifies the arm even when clicking the arm's side face (e.g. the top of an east arm).
+     */
+    @Nullable
+    private static Direction hitArmDirection(BlockState state, BlockHitResult hitResult, BlockPos pos) {
         Vec3 hit = hitResult.getLocation();
         double lx = hit.x - pos.getX();
         double ly = hit.y - pos.getY();
         double lz = hit.z - pos.getZ();
-        return lx < 0.31D || lx > 0.69D || ly < 0.31D || ly > 0.69D || lz < 0.31D || lz > 0.69D;
+        final double lo = 5.0D / 16.0D;
+        final double hi = 11.0D / 16.0D;
+        final double epsilon = 1.0E-4D;
+        double best = epsilon;
+        Direction result = null;
+        if (state.getValue(EAST) && lx - hi > best) {
+            best = lx - hi;
+            result = Direction.EAST;
+        }
+        if (state.getValue(WEST) && lo - lx > best) {
+            best = lo - lx;
+            result = Direction.WEST;
+        }
+        if (state.getValue(SOUTH) && lz - hi > best) {
+            best = lz - hi;
+            result = Direction.SOUTH;
+        }
+        if (state.getValue(NORTH) && lo - lz > best) {
+            best = lo - lz;
+            result = Direction.NORTH;
+        }
+        if (state.getValue(UP) && ly - hi > best) {
+            best = ly - hi;
+            result = Direction.UP;
+        }
+        if (state.getValue(DOWN) && lo - ly > best) {
+            result = Direction.DOWN;
+        }
+        return result;
     }
 
     @Override
@@ -226,22 +250,22 @@ public class PipeBlock extends BaseEntityBlock {
                 return ItemInteractionResult.SUCCESS;
             }
             if (level.getBlockEntity(pos) instanceof PipeBlockEntity pipe) {
-                // Clicking an arm dismantles; a duct with no arms (no adjacent duct/machine) also dismantles from its core.
-                if (isArmHit(hitResult, pos) || !hasAnyConnection(state)) {
-                    if (player instanceof ServerPlayer serverPlayer
-                            && WrenchDismantle.tryDismantle(level, pos, serverPlayer)) {
-                        return ItemInteractionResult.CONSUME;
-                    }
-                } else {
-                    Direction dir = hitResult.getDirection();
-                    int mode = pipe.cycleSideMode(dir);
+                // Clicking a connected arm cycles that side's mode; clicking the core dismantles the duct.
+                Direction armDir = hitArmDirection(state, hitResult, pos);
+                if (armDir != null) {
+                    int mode = pipe.cycleSideMode(armDir);
                     if (player instanceof ServerPlayer serverPlayer) {
+                        String dirLabel = Component.translatable("gui.mytime.dir." + armDir.getName()).getString();
+                        String modeLabel = Component.translatable("message.mytime.pipe_mode." + modeKey(mode)).getString();
                         serverPlayer.displayClientMessage(Component.translatable("message.mytime.pipe_mode",
-                                Component.translatable("gui.mytime.dir." + dir.getName()),
-                                Component.translatable("message.mytime.pipe_mode." + modeKey(mode)))
-                                .withStyle(ChatFormatting.AQUA), true);
+                                dirLabel, modeLabel).withStyle(ChatFormatting.AQUA), true);
                     }
-                    level.playSound(null, pos, SoundEvents.LEVER_CLICK, SoundSource.BLOCKS, 0.5F, mode == PipeBlockEntity.MODE_NONE ? 0.6F : 1.3F);
+                    level.playSound(null, pos, SoundEvents.LEVER_CLICK, SoundSource.BLOCKS, 0.5F,
+                            mode == PipeBlockEntity.MODE_NONE ? 0.6F : 1.3F);
+                    return ItemInteractionResult.CONSUME;
+                }
+                if (player instanceof ServerPlayer serverPlayer
+                        && WrenchDismantle.tryDismantle(level, pos, serverPlayer)) {
                     return ItemInteractionResult.CONSUME;
                 }
             }
