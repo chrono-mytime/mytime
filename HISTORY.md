@@ -4,6 +4,7 @@
 
 | 版本 | 发布时间 | 概要 | 完整说明 | GitHub Release |
 |---|---|---|---|---|
+| v1.6.9 | 2027-01-02 | 风力发电机改为只检测正上方 1 格，不再扫描顶部整列遮挡；头顶有 1 格空位即可发电；42 项 GameTest 通过 | [v1.6.9.md](versions/v1.6.9.md) | [v1.6.9](https://github.com/chrono-mytime/mytime/releases/tag/v1.6.9) |
 | v1.6.8 | 2027-01-02 | 导管默认面模式改为输出，扳手切面循环顺序改为 输出→输入→无；明确无速度插件时按 1× 基础速度正常工作；42 项 GameTest 通过 | [v1.6.8.md](versions/v1.6.8.md) | [v1.6.8](https://github.com/chrono-mytime/mytime/releases/tag/v1.6.8) |
 | v1.6.7 | 2027-01-02 | 修正导管扳手操作：管臂切换该侧输入/输出/无，管芯拆卸；修复拿扳手右键导管时闪退（移除切模式时的方块实体同步包、规范化提示/界面文本并移除重复 tooltip 渲染）；42 项 GameTest 通过 | [v1.6.7.md](versions/v1.6.7.md) | [v1.6.7](https://github.com/chrono-mytime/mytime/releases/tag/v1.6.7) |
 | v1.6.6 | 2027-01-01 | 修复发电机副产物回退溢出时可能丢失物品的问题（改为掉落在发电机处）；核对源码审查项，确认 T5 物品类/太阳能 LIT/导管主动传输设计均正常；42 项 GameTest 通过 | [v1.6.6.md](versions/v1.6.6.md) | [v1.6.6](https://github.com/chrono-mytime/mytime/releases/tag/v1.6.6) |

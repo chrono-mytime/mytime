@@ -482,8 +482,12 @@ public final class MyTimeGameTests {
     public static void windTurbineUpgradesAndBlockedSky(GameTestHelper helper) {
         BlockPos openPos = new BlockPos(1, 1, 1);
         BlockPos blockedPos = new BlockPos(6, 1, 6);
+        BlockPos roofGapPos = new BlockPos(1, 1, 6);
         helper.setBlock(openPos, ModBlocks.WIND_TURBINE_T1.get());
         helper.setBlock(blockedPos, ModBlocks.WIND_TURBINE_T1.get());
+        helper.setBlock(roofGapPos, ModBlocks.WIND_TURBINE_T1.get());
+        // A roof two blocks above leaves one free block above the turbine: wind must still work (top occlusion ignored).
+        helper.setBlock(roofGapPos.above(2), Blocks.STONE);
         // Cover everything above the second turbine so the sky is blocked.
         for (int dy = 1; dy <= 3; dy++) {
             for (int dx = -1; dx <= 1; dx++) {
@@ -507,6 +511,12 @@ public final class MyTimeGameTests {
             double expectedRate = 25_000.0D * factor * 1.5D * 8.0D;
             helper.assertTrue(Math.abs(open.getGenerationRateExact() - expectedRate) < 1.0E-6,
                     "Upgraded turbine rate should be " + expectedRate + ", got " + open.getGenerationRateExact());
+            WindTurbineBlockEntity roofGap = helper.getBlockEntity(roofGapPos);
+            helper.assertTrue(WindTurbineBlockEntity.hasOpenSky(helper.getLevel(), helper.absolutePos(roofGapPos)),
+                    "A turbine with one free block directly above must work even if a roof is two blocks above");
+            helper.assertTrue(roofGap.isSkyVisible(), "Turbine with one free block above must see open sky");
+            helper.assertTrue(roofGap.getGenerationRateExact() > 0.0D,
+                    "Turbine with one free block above must generate power despite higher roof blocks");
             helper.assertFalse(blocked.isSkyVisible(), "Roofed turbine should not see the sky");
             helper.assertTrue(blocked.getWindFactor() == 0.0D, "Blocked turbine wind factor must be 0");
             helper.assertTrue(blocked.getGenerationRateExact() == 0.0D, "Blocked turbine must produce nothing");

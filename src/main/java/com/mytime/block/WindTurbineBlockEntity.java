@@ -39,8 +39,9 @@ import org.jetbrains.annotations.Nullable;
  * Wind turbine block entity.
  *
  * <p>Output = tier base wind rate x wind factor x efficiency x speed. The wind factor
- * depends on the height of the turbine, the weather and whether the column above the
- * turbine is open to the sky (blocked sky = no wind at all).</p>
+ * depends on the height of the turbine, the weather and whether the single block directly
+ * above the turbine is free/sky-transparent (only one space above the head is required;
+ * higher blocks/roofs are ignored). Blocked directly above = no wind at all.</p>
  */
 public class WindTurbineBlockEntity extends SideConfigurableBlockEntity implements Dismantlable {
     public static final int UPGRADE_SLOTS = 32;
@@ -236,9 +237,12 @@ public class WindTurbineBlockEntity extends SideConfigurableBlockEntity implemen
         return 1.0D;
     }
 
-    /** True when every block above the turbine is sky-transparent (see {@link SkyCheck}). */
+    /**
+     * True when the single block immediately above the turbine is air/sky-transparent.
+     * Blocks higher above (roofs, ceilings, etc.) are deliberately ignored.
+     */
     public static boolean hasOpenSky(Level level, BlockPos pos) {
-        return SkyCheck.hasOpenSky(level, pos);
+        return SkyCheck.isSkyTransparent(level.getBlockState(pos.above()));
     }
 
     /** Live wind factor: 0 when the sky is blocked, otherwise height multiplier x weather multiplier. */
@@ -316,7 +320,7 @@ public class WindTurbineBlockEntity extends SideConfigurableBlockEntity implemen
         boolean changed = false;
 
         if (!turbine.skyCacheValid || turbine.skyCheckCooldown <= 0) {
-            turbine.skyCacheValue = SkyCheck.hasOpenSky(level, pos);
+            turbine.skyCacheValue = hasOpenSky(level, pos);
             turbine.skyCacheValid = true;
             turbine.skyCheckCooldown = Math.max(1, Config.SKY_CHECK_INTERVAL_TICKS.get());
         } else {
