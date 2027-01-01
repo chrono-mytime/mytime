@@ -38,12 +38,18 @@ jobs:
       - name: Read mod version
         id: version
         run: echo "version=$(grep '^mod_version=' gradle.properties | cut -d= -f2 | tr -d '[:space:]')" >> "$GITHUB_OUTPUT"
-      - name: Publish GitHub Release with JAR
+      - name: Package Java sources as zip
+        run: |
+          mkdir -p dist
+          zip -rq "dist/mytime-1.21.1-neoforge-${{ steps.version.outputs.version }}-source.zip" src/main/java
+      - name: Publish GitHub Release with JAR and source zip
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ steps.version.outputs.version }}
           name: 我的时间 (My Time) v${{ steps.version.outputs.version }}
           body_path: versions/v${{ steps.version.outputs.version }}.md
-          files: build/libs/mytime-*.jar
+          files: |
+            build/libs/mytime-*.jar
+            dist/mytime-*-source.zip
           overwrite_files: true
           make_latest: true
