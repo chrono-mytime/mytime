@@ -30,8 +30,7 @@ import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
-import net.minecraft.world.level.block.state.properties.BlockStateProperties;
-import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
@@ -41,12 +40,18 @@ import net.neoforged.neoforge.capabilities.Capabilities;
 import org.jetbrains.annotations.Nullable;
 
 public class PipeBlock extends BaseEntityBlock {
-    public static final BooleanProperty NORTH = BlockStateProperties.NORTH;
-    public static final BooleanProperty SOUTH = BlockStateProperties.SOUTH;
-    public static final BooleanProperty WEST = BlockStateProperties.WEST;
-    public static final BooleanProperty EAST = BlockStateProperties.EAST;
-    public static final BooleanProperty UP = BlockStateProperties.UP;
-    public static final BooleanProperty DOWN = BlockStateProperties.DOWN;
+    // Compact per-side visual states (0 hidden, 1 input, 2 output, 3 neutral pipe-to-pipe).
+    // A single 4-value property per direction keeps the blockstate table at 4^6 = 4096 states.
+    public static final int KIND_NONE = 0;
+    public static final int KIND_INPUT = 1;
+    public static final int KIND_OUTPUT = 2;
+    public static final int KIND_NEUTRAL = 3;
+    public static final IntegerProperty NORTH_STATE = IntegerProperty.create("north_state", 0, 3);
+    public static final IntegerProperty SOUTH_STATE = IntegerProperty.create("south_state", 0, 3);
+    public static final IntegerProperty WEST_STATE = IntegerProperty.create("west_state", 0, 3);
+    public static final IntegerProperty EAST_STATE = IntegerProperty.create("east_state", 0, 3);
+    public static final IntegerProperty UP_STATE = IntegerProperty.create("up_state", 0, 3);
+    public static final IntegerProperty DOWN_STATE = IntegerProperty.create("down_state", 0, 3);
 
     private static final VoxelShape CORE = Block.box(5.0D, 5.0D, 5.0D, 11.0D, 11.0D, 11.0D);
     private static final VoxelShape[] ARMS = new VoxelShape[]{
@@ -64,8 +69,8 @@ public class PipeBlock extends BaseEntityBlock {
         super(properties);
         this.tier = tier;
         registerDefaultState(stateDefinition.any()
-                .setValue(NORTH, false).setValue(SOUTH, false).setValue(WEST, false)
-                .setValue(EAST, false).setValue(UP, false).setValue(DOWN, false));
+                .setValue(NORTH_STATE, KIND_NONE).setValue(SOUTH_STATE, KIND_NONE).setValue(WEST_STATE, KIND_NONE)
+                .setValue(EAST_STATE, KIND_NONE).setValue(UP_STATE, KIND_NONE).setValue(DOWN_STATE, KIND_NONE));
     }
 
     public int getTier() {
@@ -79,7 +84,7 @@ public class PipeBlock extends BaseEntityBlock {
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(NORTH, SOUTH, WEST, EAST, UP, DOWN);
+        builder.add(NORTH_STATE, SOUTH_STATE, WEST_STATE, EAST_STATE, UP_STATE, DOWN_STATE);
     }
 
     @Override
@@ -87,15 +92,39 @@ public class PipeBlock extends BaseEntityBlock {
         return RenderShape.MODEL;
     }
 
-    public static BooleanProperty connectionProperty(Direction dir) {
+    public static IntegerProperty stateProperty(Direction dir) {
         return switch (dir) {
-            case NORTH -> NORTH;
-            case SOUTH -> SOUTH;
-            case WEST -> WEST;
-            case EAST -> EAST;
-            case UP -> UP;
-            case DOWN -> DOWN;
+            case NORTH -> NORTH_STATE;
+            case SOUTH -> SOUTH_STATE;
+            case WEST -> WEST_STATE;
+            case EAST -> EAST_STATE;
+            case UP -> UP_STATE;
+            case DOWN -> DOWN_STATE;
         };
+    }
+
+    /**
+     * Updates one side's visual state:
+     * - no compatible neighbour -> hidden;
+     * - another duct -> neutral connection arm (original texture);
+     * - a capability-bearing machine -> hidden when mode NONE, blue arm when INPUT, orange-red arm when OUTPUT.
+     */
+    private static BlockState applyConnection(BlockState state, BlockGetter level, BlockPos pos, Direction dir, BlockState neighborState) {
+        boolean canConnect = canConnectTo(level, pos, dir, neighborState);
+        int kind = KIND_NONE;
+        if (canConnect) {
+            if (neighborState.getBlock() instanceof PipeBlock) {
+                kind = KIND_NEUTRAL;
+            } else {
+                int mode = PipeBlockEntity.MODE_OUTPUT;
+                if (level instanceof Level actualLevel && actualLevel.getBlockEntity(pos) instanceof PipeBlockEntity pipe) {
+                    mode = pipe.getSideMode(dir);
+                }
+                kind = mode == PipeBlockEntity.MODE_NONE ? KIND_NONE
+                        : mode == PipeBlockEntity.MODE_INPUT ? KIND_INPUT : KIND_OUTPUT;
+            }
+        }
+        return state.setValue(stateProperty(dir), kind);
     }
 
     /** A duct renders an arm toward another duct or toward any block exposing a supported capability. */
@@ -126,10 +155,24 @@ public class PipeBlock extends BaseEntityBlock {
     private static BlockState updatedConnections(BlockState state, BlockGetter level, BlockPos pos) {
         BlockState result = state;
         for (Direction dir : Direction.values()) {
-            boolean connected = canConnectTo(level, pos, dir, level.getBlockState(pos.relative(dir)));
-            result = result.setValue(connectionProperty(dir), connected);
+            result = applyConnection(result, level, pos, dir, level.getBlockState(pos.relative(dir)));
         }
         return result;
+    }
+
+    /** Recomputes all arm/visual blockstate properties for the pipe at {@code pos}. */
+    public static void refreshVisualState(Level level, BlockPos pos) {
+        if (level.isClientSide) {
+            return;
+        }
+        BlockState state = level.getBlockState(pos);
+        if (!(state.getBlock() instanceof PipeBlock)) {
+            return;
+        }
+        BlockState updated = updatedConnections(state, level, pos);
+        if (updated != state) {
+            level.setBlock(pos, updated, Block.UPDATE_CLIENTS);
+        }
     }
 
     @Nullable
@@ -143,7 +186,7 @@ public class PipeBlock extends BaseEntityBlock {
     @Override
     public BlockState updateShape(BlockState state, Direction facing, BlockState facingState,
                                   LevelAccessor level, BlockPos currentPos, BlockPos facingPos) {
-        return state.setValue(connectionProperty(facing), canConnectTo(level, currentPos, facing, facingState));
+        return applyConnection(state, level, currentPos, facing, facingState);
     }
 
     @Override
@@ -171,20 +214,34 @@ public class PipeBlock extends BaseEntityBlock {
         }
     }
 
+    /**
+     * Selection/hit shape: keeps an invisible hit target on a hidden (NONE) side whose neighbour is
+     * still a compatible duct/machine, so SHIFT+wrench on that gap can cycle it back to OUTPUT.
+     */
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         VoxelShape shape = CORE;
         for (Direction dir : Direction.values()) {
-            if (state.getValue(connectionProperty(dir))) {
+            int kind = state.getValue(stateProperty(dir));
+            boolean hiddenReconnectHitbox = kind == KIND_NONE
+                    && canConnectTo(level, pos, dir, level.getBlockState(pos.relative(dir)));
+            if (kind != KIND_NONE || hiddenReconnectHitbox) {
                 shape = Shapes.or(shape, ARMS[dir.ordinal()]);
             }
         }
         return shape;
     }
 
+    /** Physical collision only has arms that are actually rendered (hidden NONE sides leave a real gap). */
     @Override
     protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        return getShape(state, level, pos, context);
+        VoxelShape shape = CORE;
+        for (Direction dir : Direction.values()) {
+            if (state.getValue(stateProperty(dir)) != KIND_NONE) {
+                shape = Shapes.or(shape, ARMS[dir.ordinal()]);
+            }
+        }
+        return shape;
     }
 
     @Override
@@ -206,7 +263,7 @@ public class PipeBlock extends BaseEntityBlock {
      * box identifies the arm even when clicking the arm's side face (e.g. the top of an east arm).
      */
     @Nullable
-    private static Direction hitArmDirection(BlockState state, BlockHitResult hitResult, BlockPos pos) {
+    private static Direction hitArmDirection(BlockHitResult hitResult, BlockPos pos) {
         Vec3 hit = hitResult.getLocation();
         double lx = hit.x - pos.getX();
         double ly = hit.y - pos.getY();
@@ -216,27 +273,27 @@ public class PipeBlock extends BaseEntityBlock {
         final double epsilon = 1.0E-4D;
         double best = epsilon;
         Direction result = null;
-        if (state.getValue(EAST) && lx - hi > best) {
+        if (lx - hi > best) {
             best = lx - hi;
             result = Direction.EAST;
         }
-        if (state.getValue(WEST) && lo - lx > best) {
+        if (lo - lx > best) {
             best = lo - lx;
             result = Direction.WEST;
         }
-        if (state.getValue(SOUTH) && lz - hi > best) {
+        if (lz - hi > best) {
             best = lz - hi;
             result = Direction.SOUTH;
         }
-        if (state.getValue(NORTH) && lo - lz > best) {
+        if (lo - lz > best) {
             best = lo - lz;
             result = Direction.NORTH;
         }
-        if (state.getValue(UP) && ly - hi > best) {
+        if (ly - hi > best) {
             best = ly - hi;
             result = Direction.UP;
         }
-        if (state.getValue(DOWN) && lo - ly > best) {
+        if (lo - ly > best) {
             result = Direction.DOWN;
         }
         return result;
@@ -251,7 +308,7 @@ public class PipeBlock extends BaseEntityBlock {
             }
             if (level.getBlockEntity(pos) instanceof PipeBlockEntity pipe) {
                 // Clicking a connected arm cycles that side's mode; clicking the core dismantles the duct.
-                Direction armDir = hitArmDirection(state, hitResult, pos);
+                Direction armDir = hitArmDirection(hitResult, pos);
                 if (armDir != null) {
                     int mode = pipe.cycleSideMode(armDir);
                     if (player instanceof ServerPlayer serverPlayer) {

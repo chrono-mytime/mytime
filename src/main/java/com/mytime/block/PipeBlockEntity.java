@@ -84,6 +84,7 @@ public class PipeBlockEntity extends BlockEntity implements Dismantlable, MenuPr
     private int speedUpgradeCountCache;
     private double speedMultiplierCache = 1.0D;
     private boolean dismantled;
+    private boolean visualDirty = true;
 
     private final ItemStackHandler inventory = new ItemStackHandler(SLOT_COUNT) {
         @Override
@@ -302,6 +303,10 @@ public class PipeBlockEntity extends BlockEntity implements Dismantlable, MenuPr
     public void setSideMode(Direction dir, int mode) {
         sideModes[dir.ordinal()] = (byte) (mode & 3);
         setChanged();
+        if (level != null && !level.isClientSide) {
+            visualDirty = false;
+            PipeBlock.refreshVisualState(level, worldPosition);
+        }
     }
 
     public int cycleSideMode(Direction dir) {
@@ -380,7 +385,7 @@ public class PipeBlockEntity extends BlockEntity implements Dismantlable, MenuPr
         }
         BlockState newState = ModBlocks.pipe(targetTier).get().defaultBlockState();
         for (Direction dir : Direction.values()) {
-            newState = newState.setValue(PipeBlock.connectionProperty(dir), oldState.getValue(PipeBlock.connectionProperty(dir)));
+            newState = newState.setValue(PipeBlock.stateProperty(dir), oldState.getValue(PipeBlock.stateProperty(dir)));
         }
         byte[] modesCopy = sideModes.clone();
         CompoundTag inventoryCopy = inventory.serializeNBT(level.registryAccess());
@@ -396,7 +401,8 @@ public class PipeBlockEntity extends BlockEntity implements Dismantlable, MenuPr
             upgraded.sanitizeLoadedInventory();
             upgraded.refreshUpgradeCache();
             upgraded.setChanged();
-            level.sendBlockUpdated(worldPosition, newState, newState, Block.UPDATE_ALL);
+            upgraded.visualDirty = false;
+            PipeBlock.refreshVisualState(level, worldPosition);
             invalidateNetwork(level);
             return true;
         }
@@ -510,6 +516,7 @@ public class PipeBlockEntity extends BlockEntity implements Dismantlable, MenuPr
         inventory.deserializeNBT(registries, tag.getCompound("Inventory"));
         sanitizeLoadedInventory();
         refreshUpgradeCache();
+        visualDirty = true;
     }
 
     private void sanitizeLoadedInventory() {
@@ -552,6 +559,10 @@ public class PipeBlockEntity extends BlockEntity implements Dismantlable, MenuPr
     public static void serverTick(Level level, BlockPos pos, BlockState state, PipeBlockEntity pipe) {
         if (level.isClientSide) {
             return;
+        }
+        if (pipe.visualDirty) {
+            pipe.visualDirty = false;
+            PipeBlock.refreshVisualState(level, pos);
         }
         NetworkInfo info = getNetworkInfo(level, pos);
         if (!info.isRepresentative(pos)) {

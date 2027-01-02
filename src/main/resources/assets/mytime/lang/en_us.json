@@ -41,7 +41,7 @@
   "tooltip.mytime.filter_card_tags": "Tags: %s",
   "tooltip.mytime.pipe.channels": "One duct transports energy, items, fluids and chemicals at once",
   "tooltip.mytime.pipe.rates": "Per tick: energy %s FE, items %s, fluid %s mB, chemical %s mB",
-  "tooltip.mytime.pipe.usage": "SHIFT + right-click arm: cycle that side Output/Input/None; SHIFT + right-click core: dismantle",
+  "tooltip.mytime.pipe.usage": "Arm cycles Output(orange)/Input(blue)/None(hidden); click hidden gap to reconnect; core dismantles",
   "container.mytime.filter_card": "Filter Card (5x8)",
   "gui.mytime.filter_tag_hint": "Tag, e.g. #minecraft:logs",
   "gui.mytime.filter_add_tag": "Add tag",

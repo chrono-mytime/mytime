@@ -151,23 +151,36 @@ def pipe_blockstates_and_models():
             "elements": [core],
         })
         elements = [core]
+        parts = [{"apply": {"model": f"mytime:block/{block}_core"}}]
         for name, coords in arms.items():
             el = box(*coords)
             elements.append(el)
+            # Neutral pipe-to-pipe arm model
             write_json(ASSETS / "models/block" / f"{block}_arm_{name}.json", {
                 "parent": "minecraft:block/block",
                 "textures": {"particle": tex, "all": tex},
                 "elements": [el],
             })
+            # Colored machine-connection arms: cyan input, red-orange output
+            write_json(ASSETS / "models/block" / f"{block}_arm_{name}_in.json", {
+                "parent": "minecraft:block/block",
+                "textures": {"particle": tex, "all": f"mytime:block/{block}_in"},
+                "elements": [el],
+            })
+            write_json(ASSETS / "models/block" / f"{block}_arm_{name}_out.json", {
+                "parent": "minecraft:block/block",
+                "textures": {"particle": tex, "all": f"mytime:block/{block}_out"},
+                "elements": [el],
+            })
+            parts.append({"when": {f"{name}_state": "3"}, "apply": {"model": f"mytime:block/{block}_arm_{name}"}})
+            parts.append({"when": {f"{name}_state": "1"}, "apply": {"model": f"mytime:block/{block}_arm_{name}_in"}})
+            parts.append({"when": {f"{name}_state": "2"}, "apply": {"model": f"mytime:block/{block}_arm_{name}_out"}})
         write_json(ASSETS / "models/block" / f"{block}_inventory.json", {
             "parent": "minecraft:block/block",
             "textures": {"particle": tex, "all": tex},
             "elements": elements,
         })
         write_json(ASSETS / "models/item" / f"{block}.json", {"parent": f"mytime:block/{block}_inventory"})
-        parts = [{"apply": {"model": f"mytime:block/{block}_core"}}]
-        for name in arms:
-            parts.append({"when": {name: "true"}, "apply": {"model": f"mytime:block/{block}_arm_{name}"}})
         write_json(ASSETS / "blockstates" / f"{block}.json", {"multipart": parts})
 
 
@@ -215,7 +228,7 @@ def lang_files():
         "tooltip.mytime.filter_card_tags": "标签：%s",
         "tooltip.mytime.pipe.channels": "一根导管同时传输：能量、物品、液体、化学品",
         "tooltip.mytime.pipe.rates": "每 tick 上限：能量 %s FE · 物品 %s · 液体 %s mB · 化学品 %s mB",
-        "tooltip.mytime.pipe.usage": "潜行+右键管臂：切换该侧 输出/输入/无；潜行+右键管芯：拆卸",
+        "tooltip.mytime.pipe.usage": "管臂切换：输出(橙)/输入(蓝)/无(隐藏)；无时点空隙可连回；右键管芯拆卸",
         "container.mytime.filter_card": "过滤卡（5×8）",
         "gui.mytime.filter_tag_hint": "输入标签，如 #minecraft:logs",
         "gui.mytime.filter_add_tag": "添加标签",
@@ -386,7 +399,7 @@ def lang_files():
         "tooltip.mytime.filter_card_tags": "Tags: %s",
         "tooltip.mytime.pipe.channels": "One duct transports energy, items, fluids and chemicals at once",
         "tooltip.mytime.pipe.rates": "Per tick: energy %s FE, items %s, fluid %s mB, chemical %s mB",
-        "tooltip.mytime.pipe.usage": "SHIFT + right-click arm: cycle that side Output/Input/None; SHIFT + right-click core: dismantle",
+        "tooltip.mytime.pipe.usage": "Arm cycles Output(orange)/Input(blue)/None(hidden); click hidden gap to reconnect; core dismantles",
         "container.mytime.filter_card": "Filter Card (5x8)",
         "gui.mytime.filter_tag_hint": "Tag, e.g. #minecraft:logs",
         "gui.mytime.filter_add_tag": "Add tag",

@@ -1654,8 +1654,10 @@ public final class MyTimeGameTests {
         helper.setBlock(pipePos, ModBlocks.PIPE_T1.get());
         BlockState pipeState = helper.getBlockState(pipePos);
         helper.assertTrue(pipeState.is(ModBlocks.PIPE_T1.get()), "Duct should be placed");
-        helper.assertTrue(pipeState.getValue(PipeBlock.EAST),
-                "A lone duct next to a machine must render a connecting arm toward the machine");
+        helper.assertTrue(pipeState.getValue(PipeBlock.stateProperty(Direction.EAST)) == PipeBlock.KIND_OUTPUT,
+                "A lone duct next to a machine must render the OUTPUT (red-orange) connecting arm");
+        helper.assertTrue(pipeState.getValue(PipeBlock.stateProperty(Direction.UP)) == PipeBlock.KIND_NONE,
+                "Sides without a compatible neighbour must have no visual arm");
 
         ServerPlayer player = helper.makeMockServerPlayerInLevel();
         player.setShiftKeyDown(true);
@@ -1672,6 +1674,8 @@ public final class MyTimeGameTests {
         helper.assertTrue(helper.getBlockState(pipePos).is(ModBlocks.PIPE_T1.get()), "Arm click must not dismantle the duct");
         helper.assertTrue(pipe.getSideMode(Direction.EAST) == PipeBlockEntity.MODE_INPUT,
                 "Arm click must cycle that arm's side from OUTPUT to INPUT");
+        helper.assertTrue(helper.getBlockState(pipePos).getValue(PipeBlock.stateProperty(Direction.EAST)) == PipeBlock.KIND_INPUT,
+                "INPUT mode must use the distinct blue arm visual");
         // Clicking the top face of the east arm must still target the EAST arm, not UP.
         BlockHitResult eastArmTopHit = new BlockHitResult(
                 new Vec3(absPipe.getX() + 0.9D, absPipe.getY() + 0.6875D, absPipe.getZ() + 0.5D),
@@ -1681,10 +1685,21 @@ public final class MyTimeGameTests {
         helper.assertTrue(pipe.getSideMode(Direction.EAST) == PipeBlockEntity.MODE_NONE
                 && pipe.getSideMode(Direction.UP) == PipeBlockEntity.MODE_OUTPUT,
                 "Clicking an arm's side face must cycle the arm's own side, not the hit face normal");
+        BlockState hiddenState = helper.getBlockState(pipePos);
+        helper.assertTrue(hiddenState.getValue(PipeBlock.stateProperty(Direction.EAST)) == PipeBlock.KIND_NONE,
+                "NONE mode must hide the connection arm visual (disconnected gap)");
+        double hiddenCollisionMaxX = hiddenState.getCollisionShape(helper.getLevel(), absPipe, CollisionContext.empty())
+                .max(Direction.Axis.X);
+        double hiddenHitMaxX = hiddenState.getShape(helper.getLevel(), absPipe, CollisionContext.empty())
+                .max(Direction.Axis.X);
+        helper.assertTrue(hiddenCollisionMaxX <= 0.7D, "NONE side must leave a real collision gap toward the machine");
+        helper.assertTrue(hiddenHitMaxX > 0.99D, "NONE side keeps a clickable gap hitbox so wrench can reconnect it");
         helper.getBlockState(pipePos).useItemOn(player.getMainHandItem(), helper.getLevel(), player,
                 InteractionHand.MAIN_HAND, eastArmHit);
         helper.assertTrue(pipe.getSideMode(Direction.EAST) == PipeBlockEntity.MODE_OUTPUT,
-                "Arm click cycles NONE back to OUTPUT");
+                "Arm click on the hidden gap cycles NONE back to OUTPUT");
+        helper.assertTrue(helper.getBlockState(pipePos).getValue(PipeBlock.stateProperty(Direction.EAST)) == PipeBlock.KIND_OUTPUT,
+                "Reconnected OUTPUT side shows its output arm visual again");
 
         // Core click with SHIFT+wrench dismantles, even when it is the only duct left next to a machine.
         BlockHitResult coreHit = new BlockHitResult(
@@ -1703,7 +1718,7 @@ public final class MyTimeGameTests {
         helper.setBlock(lonePos, ModBlocks.PIPE_T1.get());
         BlockState loneState = helper.getBlockState(lonePos);
         for (Direction dir : Direction.values()) {
-            helper.assertFalse(loneState.getValue(PipeBlock.connectionProperty(dir)),
+            helper.assertFalse(loneState.getValue(PipeBlock.stateProperty(dir)) != PipeBlock.KIND_NONE,
                     "Unconnected duct must not have arms");
         }
         ServerPlayer player2 = helper.makeMockServerPlayerInLevel();
@@ -1731,6 +1746,9 @@ public final class MyTimeGameTests {
         BlockPos neighbor = new BlockPos(3, 1, 2);
         helper.setBlock(pos, ModBlocks.PIPE_T1.get());
         helper.setBlock(neighbor, ModBlocks.PIPE_T1.get());
+        BlockState pipePipeState = helper.getBlockState(pos);
+        helper.assertTrue(pipePipeState.getValue(PipeBlock.stateProperty(Direction.EAST)) == PipeBlock.KIND_NEUTRAL,
+                "Pipe-to-pipe connections must use the neutral original arm visual");
         PipeBlockEntity pipe = helper.getBlockEntity(pos);
         for (Direction dir : Direction.values()) {
             helper.assertTrue(pipe.getSideMode(dir) == PipeBlockEntity.MODE_OUTPUT, "Default duct face mode must be OUTPUT");

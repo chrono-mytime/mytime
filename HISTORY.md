@@ -4,6 +4,7 @@
 
 | 版本 | 发布时间 | 概要 | 完整说明 | GitHub Release |
 |---|---|---|---|---|
+| v1.6.10 | 2027-01-03 | 导管连接面视觉分离：输出橙红、输入蓝青、无为隐藏留空且保留可点击空隙（潜行+右键空隙可连回），导管间保持中性原色；压缩方块状态至每导管 4096 状态避免启动卡顿；42 项 GameTest 通过 | [v1.6.10.md](versions/v1.6.10.md) | [v1.6.10](https://github.com/chrono-mytime/mytime/releases/tag/v1.6.10) |
 | v1.6.9 | 2027-01-02 | 风力发电机改为只检测正上方 1 格，不再扫描顶部整列遮挡；头顶有 1 格空位即可发电；42 项 GameTest 通过 | [v1.6.9.md](versions/v1.6.9.md) | [v1.6.9](https://github.com/chrono-mytime/mytime/releases/tag/v1.6.9) |
 | v1.6.8 | 2027-01-02 | 导管默认面模式改为输出，扳手切面循环顺序改为 输出→输入→无；明确无速度插件时按 1× 基础速度正常工作；42 项 GameTest 通过 | [v1.6.8.md](versions/v1.6.8.md) | [v1.6.8](https://github.com/chrono-mytime/mytime/releases/tag/v1.6.8) |
 | v1.6.7 | 2027-01-02 | 修正导管扳手操作：管臂切换该侧输入/输出/无，管芯拆卸；修复拿扳手右键导管时闪退（移除切模式时的方块实体同步包、规范化提示/界面文本并移除重复 tooltip 渲染）；42 项 GameTest 通过 | [v1.6.7.md](versions/v1.6.7.md) | [v1.6.7](https://github.com/chrono-mytime/mytime/releases/tag/v1.6.7) |

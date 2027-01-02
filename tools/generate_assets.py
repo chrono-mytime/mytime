@@ -688,10 +688,14 @@ def make_wrench():
     p(img, 8, 6, WHITE)
     return img
 
-def make_pipe_texture(tier):
-    """16x16 metal duct texture with tier accent stripes."""
+def make_pipe_texture(tier, variant="base"):
+    """16x16 metal duct texture with tier accent stripes; input=cyan, output=red-orange bands."""
     img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
     accent = TIER_ACCENTS[tier]
+    if variant == "input":
+        accent = (64, 190, 255)
+    elif variant == "output":
+        accent = (255, 96, 64)
     rect(img, 0, 0, 15, 15, OUTLINE)
     rect(img, 1, 1, 14, 14, STEEL_PANEL)
     rect(img, 1, 1, 14, 2, STEEL_LIGHT)
@@ -770,9 +774,11 @@ def main():
         make_cell_side(True, tier).save(TEXTURES / "block" / f"{prefix}_on.png")
         make_cell_top(False, tier).save(TEXTURES / "block" / f"{prefix}_top.png")
         make_cell_top(True, tier).save(TEXTURES / "block" / f"{prefix}_top_on.png")
-    # Ducts / pipes
+    # Ducts / pipes: neutral base + distinct input/output connection-arm textures
     for tier in range(1, 6):
         make_pipe_texture(tier).save(TEXTURES / "block" / f"pipe_tier{tier}.png")
+        make_pipe_texture(tier, "input").save(TEXTURES / "block" / f"pipe_tier{tier}_in.png")
+        make_pipe_texture(tier, "output").save(TEXTURES / "block" / f"pipe_tier{tier}_out.png")
     make_filter_card().save(TEXTURES / "item" / "filter_card.png")
     scaled_logo(make_generator_side(5, True)).save(ROOT / "src/main/resources/logo.png")
     print("Textures written to", TEXTURES)

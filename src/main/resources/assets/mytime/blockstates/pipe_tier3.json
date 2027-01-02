@@ -7,7 +7,7 @@
     },
     {
       "when": {
-        "north": "true"
+        "north_state": "3"
       },
       "apply": {
         "model": "mytime:block/pipe_tier3_arm_north"
@@ -15,7 +15,23 @@
     },
     {
       "when": {
-        "south": "true"
+        "north_state": "1"
+      },
+      "apply": {
+        "model": "mytime:block/pipe_tier3_arm_north_in"
+      }
+    },
+    {
+      "when": {
+        "north_state": "2"
+      },
+      "apply": {
+        "model": "mytime:block/pipe_tier3_arm_north_out"
+      }
+    },
+    {
+      "when": {
+        "south_state": "3"
       },
       "apply": {
         "model": "mytime:block/pipe_tier3_arm_south"
@@ -23,7 +39,23 @@
     },
     {
       "when": {
-        "west": "true"
+        "south_state": "1"
+      },
+      "apply": {
+        "model": "mytime:block/pipe_tier3_arm_south_in"
+      }
+    },
+    {
+      "when": {
+        "south_state": "2"
+      },
+      "apply": {
+        "model": "mytime:block/pipe_tier3_arm_south_out"
+      }
+    },
+    {
+      "when": {
+        "west_state": "3"
       },
       "apply": {
         "model": "mytime:block/pipe_tier3_arm_west"
@@ -31,7 +63,23 @@
     },
     {
       "when": {
-        "east": "true"
+        "west_state": "1"
+      },
+      "apply": {
+        "model": "mytime:block/pipe_tier3_arm_west_in"
+      }
+    },
+    {
+      "when": {
+        "west_state": "2"
+      },
+      "apply": {
+        "model": "mytime:block/pipe_tier3_arm_west_out"
+      }
+    },
+    {
+      "when": {
+        "east_state": "3"
       },
       "apply": {
         "model": "mytime:block/pipe_tier3_arm_east"
@@ -39,7 +87,23 @@
     },
     {
       "when": {
-        "up": "true"
+        "east_state": "1"
+      },
+      "apply": {
+        "model": "mytime:block/pipe_tier3_arm_east_in"
+      }
+    },
+    {
+      "when": {
+        "east_state": "2"
+      },
+      "apply": {
+        "model": "mytime:block/pipe_tier3_arm_east_out"
+      }
+    },
+    {
+      "when": {
+        "up_state": "3"
       },
       "apply": {
         "model": "mytime:block/pipe_tier3_arm_up"
@@ -47,10 +111,42 @@
     },
     {
       "when": {
-        "down": "true"
+        "up_state": "1"
+      },
+      "apply": {
+        "model": "mytime:block/pipe_tier3_arm_up_in"
+      }
+    },
+    {
+      "when": {
+        "up_state": "2"
+      },
+      "apply": {
+        "model": "mytime:block/pipe_tier3_arm_up_out"
+      }
+    },
+    {
+      "when": {
+        "down_state": "3"
       },
       "apply": {
         "model": "mytime:block/pipe_tier3_arm_down"
+      }
+    },
+    {
+      "when": {
+        "down_state": "1"
+      },
+      "apply": {
+        "model": "mytime:block/pipe_tier3_arm_down_in"
+      }
+    },
+    {
+      "when": {
+        "down_state": "2"
+      },
+      "apply": {
+        "model": "mytime:block/pipe_tier3_arm_down_out"
       }
     }
   ]
