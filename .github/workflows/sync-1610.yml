@@ -1,7 +1,8 @@
 name: Sync v1.6.10 source
 
 on:
-  workflow_dispatch:
+  push:
+    branches: [ main ]
 
 permissions:
   contents: write
