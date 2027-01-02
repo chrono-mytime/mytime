@@ -1,0 +1,33 @@
+name: Sync v1.6.10 source
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Download and unpack snapshot
+        run: |
+          curl -L --fail -o /tmp/sync.zip "https://aka.doubaocdn.com/s/kdI1zrfRKe"
+          unzip -oq /tmp/sync.zip -d .
+      - name: Commit and push
+        run: |
+          git config user.name "chrono-mytime"
+          git config user.email "2043971267@qq.com"
+          git add -A
+          git commit -m "Sync v1.6.10 source" || echo "no changes"
+          git push origin HEAD:main
+      - name: Trigger build workflow
+        run: |
+          sleep 10
+          gh workflow run build.yml --ref main
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
