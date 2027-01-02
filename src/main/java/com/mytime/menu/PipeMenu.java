@@ -9,7 +9,10 @@ import com.mytime.item.UpgradeType;
 import com.mytime.util.GuiData;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -23,6 +26,7 @@ import net.neoforged.neoforge.items.SlotItemHandler;
 import org.jetbrains.annotations.Nullable;
 
 public class PipeMenu extends AbstractContainerMenu {
+    public static final int BUTTON_OPEN_DISTRIBUTION_CARD = 100;
     public static final int PLAYER_INV_START = PipeBlockEntity.SLOT_COUNT;
     public static final int PLAYER_INV_END = PLAYER_INV_START + 36;
     public static final int UPGRADE_SLOT_X = 20;
@@ -75,6 +79,49 @@ public class PipeMenu extends AbstractContainerMenu {
         for (int col = 0; col < 9; col++) {
             this.addSlot(new Slot(playerInventory, col, PLAYER_INV_X + col * 18, PLAYER_INV_Y + 58));
         }
+    }
+
+    @Override
+    public boolean clickMenuButton(Player player, int buttonId) {
+        if (buttonId != BUTTON_OPEN_DISTRIBUTION_CARD) {
+            return super.clickMenuButton(player, buttonId);
+        }
+        if (!(player instanceof ServerPlayer serverPlayer) || !stillValid(player)) {
+            return false;
+        }
+        PipeBlockEntity pipe = resolvePipe(player);
+        if (pipe == null) {
+            return false;
+        }
+        ItemStack card = pipe.getInventory().getStackInSlot(PipeBlockEntity.DISTRIBUTION_SLOT);
+        if (!(card.getItem() instanceof DistributionCardItem)) {
+            return false;
+        }
+        BlockPos pipePos = pipe.getBlockPos();
+        MenuProvider provider = new MenuProvider() {
+            @Override
+            public Component getDisplayName() {
+                return Component.translatable("container.mytime.distribution_card");
+            }
+
+            @Override
+            public AbstractContainerMenu createMenu(int containerId, Inventory inventory, Player p) {
+                return new DistributionCardMenu(containerId, inventory, pipePos);
+            }
+        };
+        serverPlayer.openMenu(provider, buffer -> {
+            buffer.writeBoolean(true);
+            buffer.writeBlockPos(pipePos);
+        });
+        return true;
+    }
+
+    @Nullable
+    private PipeBlockEntity resolvePipe(Player player) {
+        if (blockEntity != null) {
+            return blockEntity;
+        }
+        return player.level().getBlockEntity(pos) instanceof PipeBlockEntity pipe ? pipe : null;
     }
 
     @Override

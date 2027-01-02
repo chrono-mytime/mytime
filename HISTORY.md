@@ -4,6 +4,7 @@
 
 | 版本 | 发布时间 | 概要 | 完整说明 | GitHub Release |
 |---|---|---|---|---|
+| v1.6.12 | 2027-01-03 | 导管界面内右键分配卡槽可直接打开分配设置；导管界面仅可从输入面打开（输出/无面不打开并提示）；49 项 GameTest 通过 | [v1.6.12.md](versions/v1.6.12.md) | [v1.6.12](https://github.com/chrono-mytime/mytime/releases/tag/v1.6.12) |
 | v1.6.11 | 2027-01-03 | 新增导管分配卡：潜行+右键空气打开 GUI 设置 随机分配/最近优先/最远优先/轮询调度，装入导管独立卡槽后对全网能量/物品/液体/化学品输出生效；旧 5 槽导管存档自动迁移；48 项 GameTest 通过 | [v1.6.11.md](versions/v1.6.11.md) | [v1.6.11](https://github.com/chrono-mytime/mytime/releases/tag/v1.6.11) |
 | v1.6.10 | 2027-01-03 | 导管连接面视觉分离：输出橙红、输入蓝青、无为隐藏留空且保留可点击空隙（潜行+右键空隙可连回），导管间保持中性原色；压缩方块状态至每导管 4096 状态避免启动卡顿；42 项 GameTest 通过 | [v1.6.10.md](versions/v1.6.10.md) | [v1.6.10](https://github.com/chrono-mytime/mytime/releases/tag/v1.6.10) |
 | v1.6.9 | 2027-01-02 | 风力发电机改为只检测正上方 1 格，不再扫描顶部整列遮挡；头顶有 1 格空位即可发电；42 项 GameTest 通过 | [v1.6.9.md](versions/v1.6.9.md) | [v1.6.9](https://github.com/chrono-mytime/mytime/releases/tag/v1.6.9) |

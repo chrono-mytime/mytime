@@ -334,13 +334,17 @@ public class PipeBlock extends BaseEntityBlock {
         if (stack.getItem() instanceof TierUpgradeItem upgrade) {
             return tryUpgrade(stack, level, pos, player, upgrade);
         }
-        return openPipeMenu(level, pos, player);
+        return openPipeMenu(level, pos, player, hitResult);
     }
 
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hitResult) {
         if (player.isSecondaryUseActive()) {
             return InteractionResult.PASS;
+        }
+        if (!canOpenPipeGui(level, pos, hitResult)) {
+            notifyInputOnly(level, player);
+            return level.isClientSide ? InteractionResult.SUCCESS : InteractionResult.CONSUME;
         }
         if (level.isClientSide) {
             return InteractionResult.SUCCESS;
@@ -350,6 +354,28 @@ public class PipeBlock extends BaseEntityBlock {
             return InteractionResult.CONSUME;
         }
         return InteractionResult.PASS;
+    }
+
+    /**
+     * The duct GUI (upgrade slots, filter card and distribution card) may only be opened from
+     * an INPUT side. Output and NONE sides deliberately ignore normal right-click GUI opening.
+     */
+    public static boolean canOpenPipeGui(BlockGetter level, BlockPos pos, BlockHitResult hitResult) {
+        if (!(level.getBlockEntity(pos) instanceof PipeBlockEntity pipe)) {
+            return false;
+        }
+        Direction side = hitArmDirection(hitResult, pos);
+        if (side == null) {
+            side = hitResult.getDirection();
+        }
+        return pipe.getSideMode(side) == PipeBlockEntity.MODE_INPUT;
+    }
+
+    private static void notifyInputOnly(Level level, Player player) {
+        if (!level.isClientSide && player instanceof ServerPlayer serverPlayer) {
+            serverPlayer.displayClientMessage(Component.translatable("message.mytime.pipe_gui_input_only")
+                    .withStyle(ChatFormatting.YELLOW), true);
+        }
     }
 
     private ItemInteractionResult tryUpgrade(ItemStack stack, Level level, BlockPos pos, Player player, TierUpgradeItem upgrade) {
@@ -382,7 +408,11 @@ public class PipeBlock extends BaseEntityBlock {
         return ItemInteractionResult.CONSUME;
     }
 
-    private ItemInteractionResult openPipeMenu(Level level, BlockPos pos, Player player) {
+    private ItemInteractionResult openPipeMenu(Level level, BlockPos pos, Player player, BlockHitResult hitResult) {
+        if (!canOpenPipeGui(level, pos, hitResult)) {
+            notifyInputOnly(level, player);
+            return ItemInteractionResult.CONSUME;
+        }
         if (level.isClientSide) {
             return ItemInteractionResult.SUCCESS;
         }

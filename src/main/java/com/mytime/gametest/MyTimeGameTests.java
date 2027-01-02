@@ -1918,10 +1918,51 @@ public final class MyTimeGameTests {
                 "Pipe menu must expose the installed distribution mode");
         helper.assertTrue(pipeMenu.slots.size() == PipeBlockEntity.SLOT_COUNT + 36,
                 "Pipe menu must contain the new distribution card slot");
+
+        // Opening the card configuration from the duct slot works on the installed card and syncs back.
+        DistributionCardMenu installedMenu = new DistributionCardMenu(0, player.getInventory(), helper.absolutePos(pos));
+        helper.assertTrue(installedMenu.getMode() == DistributionMode.NEAREST_FIRST,
+                "Distribution menu opened from a duct slot must show the installed card mode");
+        helper.assertTrue(installedMenu.clickMenuButton(player, DistributionMode.FARTHEST_FIRST.id()),
+                "Distribution menu for an installed card must handle mode buttons");
+        helper.assertTrue(pipe.getLocalDistributionMode() == DistributionMode.FARTHEST_FIRST,
+                "Changing mode from the duct slot menu must update the duct's distribution card");
+        helper.assertTrue(pipe.getContainerData().get(PipeBlockEntity.DATA_DISTRIBUTION_MODE) == DistributionMode.FARTHEST_FIRST.id(),
+                "Duct container data must reflect the updated card mode");
         ItemStack rejected = pipe.getInventory().insertItem(PipeBlockEntity.FILTER_SLOT,
                 new ItemStack(ModItems.DISTRIBUTION_CARD.get()), false);
         helper.assertTrue(rejected.getCount() == 1 && pipe.getInventory().getStackInSlot(PipeBlockEntity.FILTER_SLOT).isEmpty(),
                 "Filter slot must not accept a distribution card");
+        helper.succeed();
+    }
+
+    @GameTest(templateNamespace = "mytime", template = "empty", timeoutTicks = 100)
+    public static void pipeGuiOnlyOpensFromInputSide(GameTestHelper helper) {
+        BlockPos pipePos = new BlockPos(3, 1, 2);
+        helper.setBlock(pipePos, ModBlocks.PIPE_T1.get());
+        PipeBlockEntity pipe = helper.getBlockEntity(pipePos);
+        pipe.setSideMode(Direction.EAST, PipeBlockEntity.MODE_OUTPUT);
+        pipe.setSideMode(Direction.WEST, PipeBlockEntity.MODE_INPUT);
+        BlockPos abs = helper.absolutePos(pipePos);
+        BlockHitResult eastArmHit = new BlockHitResult(
+                new Vec3(abs.getX() + 0.9D, abs.getY() + 0.5D, abs.getZ() + 0.5D), Direction.EAST, abs, false);
+        BlockHitResult westArmHit = new BlockHitResult(
+                new Vec3(abs.getX() + 0.1D, abs.getY() + 0.5D, abs.getZ() + 0.5D), Direction.WEST, abs, false);
+        BlockHitResult coreEastHit = new BlockHitResult(
+                new Vec3(abs.getX() + 0.5D, abs.getY() + 0.5D, abs.getZ() + 0.5D), Direction.EAST, abs, false);
+        BlockHitResult coreWestHit = new BlockHitResult(
+                new Vec3(abs.getX() + 0.5D, abs.getY() + 0.5D, abs.getZ() + 0.5D), Direction.WEST, abs, false);
+        helper.assertFalse(PipeBlock.canOpenPipeGui(helper.getLevel(), abs, eastArmHit),
+                "OUTPUT arm must not open the duct GUI");
+        helper.assertTrue(PipeBlock.canOpenPipeGui(helper.getLevel(), abs, westArmHit),
+                "INPUT arm must open the duct GUI");
+        helper.assertFalse(PipeBlock.canOpenPipeGui(helper.getLevel(), abs, coreEastHit),
+                "Core clicked from an OUTPUT face must not open the duct GUI");
+        helper.assertTrue(PipeBlock.canOpenPipeGui(helper.getLevel(), abs, coreWestHit),
+                "Core clicked from an INPUT face must open the duct GUI");
+        pipe.setSideMode(Direction.WEST, PipeBlockEntity.MODE_NONE);
+        helper.assertFalse(PipeBlock.canOpenPipeGui(helper.getLevel(), abs, westArmHit),
+                "NONE side must not open the duct GUI either; only INPUT is allowed");
         helper.succeed();
     }
 

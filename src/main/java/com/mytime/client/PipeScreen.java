@@ -1,6 +1,7 @@
 package com.mytime.client;
 
 import com.mytime.block.PipeBlockEntity;
+import com.mytime.item.DistributionCardItem;
 import com.mytime.block.PipeTier;
 import com.mytime.menu.PipeMenu;
 import com.mytime.util.DistributionMode;
@@ -50,6 +51,34 @@ public class PipeScreen extends AbstractContainerScreen<PipeMenu> {
             return Long.MAX_VALUE;
         }
         return (long) Math.min(Long.MAX_VALUE, (double) base * Math.pow(2.0D, Math.min(speedCount, PipeBlockEntity.MAX_SPEED_EXPONENT)));
+    }
+
+    @Override
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (button == 1) {
+            Slot hovered = hoveredSlot(mouseX, mouseY);
+            if (hovered != null && this.menu.slots.indexOf(hovered) == PipeBlockEntity.DISTRIBUTION_SLOT
+                    && hovered.hasItem()
+                    && hovered.getItem().getItem() instanceof DistributionCardItem) {
+                if (this.minecraft != null && this.minecraft.gameMode != null) {
+                    this.minecraft.gameMode.handleInventoryButtonClick(this.menu.containerId,
+                            PipeMenu.BUTTON_OPEN_DISTRIBUTION_CARD);
+                }
+                return true;
+            }
+        }
+        return super.mouseClicked(mouseX, mouseY, button);
+    }
+
+    private Slot hoveredSlot(double mouseX, double mouseY) {
+        for (Slot slot : this.menu.slots) {
+            int sx = this.leftPos + slot.x;
+            int sy = this.topPos + slot.y;
+            if (mouseX >= sx && mouseX < sx + 16 && mouseY >= sy && mouseY < sy + 16) {
+                return slot;
+            }
+        }
+        return null;
     }
 
     @Override

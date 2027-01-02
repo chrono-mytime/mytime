@@ -44,7 +44,10 @@ public final class DistributionCardItem extends Item {
                     return new DistributionCardMenu(containerId, inventory, hand);
                 }
             };
-            serverPlayer.openMenu(provider, buffer -> buffer.writeEnum(hand));
+            serverPlayer.openMenu(provider, buffer -> {
+                buffer.writeBoolean(false);
+                buffer.writeEnum(hand);
+            });
         }
         return InteractionResultHolder.sidedSuccess(player.getItemInHand(hand), level.isClientSide);
     }
