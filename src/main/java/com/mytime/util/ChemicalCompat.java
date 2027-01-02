@@ -24,10 +24,20 @@ public final class ChemicalCompat {
         }
     }
 
+    @FunctionalInterface
+    public interface OutputOrderer {
+        List<PipeBlockEntity.Endpoint> order(PipeBlockEntity.Endpoint input, List<PipeBlockEntity.Endpoint> outputs);
+    }
+
     public static void transfer(Level level, List<PipeBlockEntity.Endpoint> inputs,
                                 List<PipeBlockEntity.Endpoint> outputs, long limit) {
+        transfer(level, inputs, outputs, limit, null);
+    }
+
+    public static void transfer(Level level, List<PipeBlockEntity.Endpoint> inputs,
+                                List<PipeBlockEntity.Endpoint> outputs, long limit, OutputOrderer orderer) {
         try {
-            MekanismChemicalTransfer.transfer(level, inputs, outputs, limit);
+            MekanismChemicalTransfer.transfer(level, inputs, outputs, limit, orderer);
         } catch (Throwable ignored) {
             // Chemical mod absent or API changed: chemical channel stays inactive.
         }

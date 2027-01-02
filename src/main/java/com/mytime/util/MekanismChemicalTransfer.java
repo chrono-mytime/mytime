@@ -166,6 +166,12 @@ final class MekanismChemicalTransfer {
 
     public static void transfer(Level level, List<PipeBlockEntity.Endpoint> inputs,
                                 List<PipeBlockEntity.Endpoint> outputs, long limit) {
+        transfer(level, inputs, outputs, limit, null);
+    }
+
+    public static void transfer(Level level, List<PipeBlockEntity.Endpoint> inputs,
+                                List<PipeBlockEntity.Endpoint> outputs, long limit,
+                                ChemicalCompat.OutputOrderer orderer) {
         if (!init() || level.isClientSide) {
             return;
         }
@@ -178,7 +184,8 @@ final class MekanismChemicalTransfer {
             if (inHandler == null) {
                 continue;
             }
-            for (PipeBlockEntity.Endpoint out : outputs) {
+            List<PipeBlockEntity.Endpoint> orderedOutputs = orderer == null ? outputs : orderer.order(in, outputs);
+            for (PipeBlockEntity.Endpoint out : orderedOutputs) {
                 if (moved >= limit) {
                     break;
                 }

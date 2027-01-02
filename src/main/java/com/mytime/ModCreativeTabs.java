@@ -50,6 +50,7 @@ public final class ModCreativeTabs {
                 output.accept(ModItems.PIPE_T4.get());
                 output.accept(ModItems.PIPE_T5.get());
                 output.accept(ModItems.FILTER_CARD.get());
+                output.accept(ModItems.DISTRIBUTION_CARD.get());
             })
             .build());
 

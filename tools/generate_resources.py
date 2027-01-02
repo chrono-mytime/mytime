@@ -120,7 +120,7 @@ def blockstate_and_models():
                 write_json(ASSETS / "models/block" / f"{block}{suffix}.json", cube_model(tex, top))
             write_json(ASSETS / "models/item" / f"{block}.json", {"parent": f"mytime:block/{block}"})
 
-    for item in UPGRADE_ITEMS + ["wrench", "filter_card"]:
+    for item in UPGRADE_ITEMS + ["wrench", "filter_card", "distribution_card"]:
         write_json(ASSETS / "models/item" / f"{item}.json", {
             "parent": "minecraft:item/generated",
             "textures": {"layer0": f"mytime:item/{item}"}
@@ -229,6 +229,15 @@ def lang_files():
         "tooltip.mytime.pipe.channels": "一根导管同时传输：能量、物品、液体、化学品",
         "tooltip.mytime.pipe.rates": "每 tick 上限：能量 %s FE · 物品 %s · 液体 %s mB · 化学品 %s mB",
         "tooltip.mytime.pipe.usage": "管臂切换：输出(橙)/输入(蓝)/无(隐藏)；无时点空隙可连回；右键管芯拆卸",
+        "item.mytime.distribution_card": "分配卡",
+        "tooltip.mytime.distribution_card": "装入导管生效；潜行+右键空气打开设置",
+        "tooltip.mytime.distribution_mode": "分配模式：%s",
+        "container.mytime.distribution_card": "分配卡设置",
+        "gui.mytime.distribution.random": "随机分配",
+        "gui.mytime.distribution.nearest": "最近优先",
+        "gui.mytime.distribution.farthest": "最远优先",
+        "gui.mytime.distribution.round_robin": "轮询调度",
+        "gui.mytime.distribution.current": "当前：%s",
         "container.mytime.filter_card": "过滤卡（5×8）",
         "gui.mytime.filter_tag_hint": "输入标签，如 #minecraft:logs",
         "gui.mytime.filter_add_tag": "添加标签",
@@ -246,6 +255,8 @@ def lang_files():
         "gui.mytime.pipe.rates": "每 tick：能量 %s FE · 物品 %s · 液体 %s mB · 化学品 %s mB",
         "gui.mytime.pipe.speed": "速度插件：%s 个（2^%s）",
         "gui.mytime.pipe.filter_on": "已安装过滤卡",
+        "gui.mytime.pipe.distribution": "分配：%s",
+        "gui.mytime.pipe.distribution_none": "分配：无",
         "gui.mytime.pipe.modes": "%s:%s  %s:%s  %s:%s",
         "gui.mytime.pipe.usage1": "潜行+右键管臂：切换该侧 输出/输入/无",
         "gui.mytime.pipe.usage2": "潜行+右键管芯：拆下导管；过滤卡只过滤物品输出",
@@ -400,6 +411,15 @@ def lang_files():
         "tooltip.mytime.pipe.channels": "One duct transports energy, items, fluids and chemicals at once",
         "tooltip.mytime.pipe.rates": "Per tick: energy %s FE, items %s, fluid %s mB, chemical %s mB",
         "tooltip.mytime.pipe.usage": "Arm cycles Output(orange)/Input(blue)/None(hidden); click hidden gap to reconnect; core dismantles",
+        "item.mytime.distribution_card": "Distribution Card",
+        "tooltip.mytime.distribution_card": "Install in a duct; SHIFT+right-click air to configure",
+        "tooltip.mytime.distribution_mode": "Distribution: %s",
+        "container.mytime.distribution_card": "Distribution Card",
+        "gui.mytime.distribution.random": "Random",
+        "gui.mytime.distribution.nearest": "Nearest First",
+        "gui.mytime.distribution.farthest": "Farthest First",
+        "gui.mytime.distribution.round_robin": "Round Robin",
+        "gui.mytime.distribution.current": "Current: %s",
         "container.mytime.filter_card": "Filter Card (5x8)",
         "gui.mytime.filter_tag_hint": "Tag, e.g. #minecraft:logs",
         "gui.mytime.filter_add_tag": "Add tag",
@@ -417,6 +437,8 @@ def lang_files():
         "gui.mytime.pipe.rates": "Per tick: %s FE, %s items, %s mB fluid, %s mB chem",
         "gui.mytime.pipe.speed": "Speed upgrades: %s (2^%s)",
         "gui.mytime.pipe.filter_on": "Filter card installed",
+        "gui.mytime.pipe.distribution": "Distribution: %s",
+        "gui.mytime.pipe.distribution_none": "Distribution: none",
         "gui.mytime.pipe.modes": "%s:%s  %s:%s  %s:%s",
         "gui.mytime.pipe.usage1": "SHIFT + right-click arm: cycle that side Output/Input/None",
         "gui.mytime.pipe.usage2": "SHIFT + right-click core: dismantle; filter applies to item output",
@@ -592,6 +614,8 @@ def recipes():
            {"G": GL, "I": I, "R": R}, "pipe_tier1", count=8)
     recipe("filter_card", [" I ", "PRP", " I "],
            {"I": I, "P": "minecraft:paper", "R": R}, "filter_card")
+    recipe("distribution_card", [" I ", "PHP", " I "],
+           {"I": I, "P": "minecraft:paper", "H": "minecraft:hopper"}, "distribution_card")
 
     # Crafting upgrades: machine + matching tier core -> next tier machine (shapeless)
     for t in (2, 3, 4, 5):

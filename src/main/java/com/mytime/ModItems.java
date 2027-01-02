@@ -2,6 +2,7 @@ package com.mytime;
 
 import com.mytime.block.EnergyStorageTier;
 import com.mytime.block.GeneratorTier;
+import com.mytime.item.DistributionCardItem;
 import com.mytime.item.EnergyStorageBlockItem;
 import com.mytime.item.FilterCardItem;
 import com.mytime.item.PipeBlockItem;
@@ -96,6 +97,8 @@ public final class ModItems {
             () -> new PipeBlockItem(ModBlocks.PIPE_T5.get(), PipeTier.T5, new Item.Properties()));
     public static final DeferredItem<FilterCardItem> FILTER_CARD = ITEMS.register("filter_card",
             () -> new FilterCardItem(new Item.Properties()));
+    public static final DeferredItem<DistributionCardItem> DISTRIBUTION_CARD = ITEMS.register("distribution_card",
+            () -> new DistributionCardItem(new Item.Properties()));
 
     private ModItems() {
     }

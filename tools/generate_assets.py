@@ -725,6 +725,22 @@ def make_filter_card():
     return img
 
 
+def make_distribution_card():
+    """16x16 distribution card: pale card with four colored routing nodes and an orange accent."""
+    img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    rect(img, 2, 1, 13, 14, OUTLINE)
+    rect(img, 3, 2, 12, 13, (228, 235, 246))
+    rect(img, 3, 2, 12, 3, (255, 180, 84))
+    rect(img, 4, 5, 6, 7, (255, 96, 64))
+    rect(img, 9, 5, 11, 7, (64, 190, 255))
+    rect(img, 4, 9, 6, 11, (255, 212, 121))
+    rect(img, 9, 9, 11, 11, (126, 231, 134))
+    p(img, 7, 6, (54, 78, 110))
+    p(img, 8, 9, (54, 78, 110))
+    p(img, 12, 2, WHITE)
+    return img
+
+
 def scaled_logo(src, size=128, scale_factor=7):
     canvas = Image.new("RGBA", (size, size), (14, 20, 30, 255))
     w, h = src.size
@@ -780,6 +796,7 @@ def main():
         make_pipe_texture(tier, "input").save(TEXTURES / "block" / f"pipe_tier{tier}_in.png")
         make_pipe_texture(tier, "output").save(TEXTURES / "block" / f"pipe_tier{tier}_out.png")
     make_filter_card().save(TEXTURES / "item" / "filter_card.png")
+    make_distribution_card().save(TEXTURES / "item" / "distribution_card.png")
     scaled_logo(make_generator_side(5, True)).save(ROOT / "src/main/resources/logo.png")
     print("Textures written to", TEXTURES)
 

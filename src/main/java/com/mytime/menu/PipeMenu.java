@@ -2,6 +2,7 @@ package com.mytime.menu;
 
 import com.mytime.ModMenus;
 import com.mytime.block.PipeBlockEntity;
+import com.mytime.item.DistributionCardItem;
 import com.mytime.item.FilterCardItem;
 import com.mytime.item.UpgradeItem;
 import com.mytime.item.UpgradeType;
@@ -24,10 +25,12 @@ import org.jetbrains.annotations.Nullable;
 public class PipeMenu extends AbstractContainerMenu {
     public static final int PLAYER_INV_START = PipeBlockEntity.SLOT_COUNT;
     public static final int PLAYER_INV_END = PLAYER_INV_START + 36;
-    public static final int UPGRADE_SLOT_X = 32;
+    public static final int UPGRADE_SLOT_X = 20;
     public static final int UPGRADE_SLOT_Y = 44;
-    public static final int FILTER_SLOT_X = 104;
+    public static final int FILTER_SLOT_X = 98;
     public static final int FILTER_SLOT_Y = 44;
+    public static final int DISTRIBUTION_SLOT_X = 118;
+    public static final int DISTRIBUTION_SLOT_Y = 44;
     public static final int PLAYER_INV_X = 59;
     public static final int PLAYER_INV_Y = 128;
 
@@ -63,6 +66,7 @@ public class PipeMenu extends AbstractContainerMenu {
             this.addSlot(new SlotItemHandler(machine, i, UPGRADE_SLOT_X + i * 18, UPGRADE_SLOT_Y));
         }
         this.addSlot(new SlotItemHandler(machine, PipeBlockEntity.FILTER_SLOT, FILTER_SLOT_X, FILTER_SLOT_Y));
+        this.addSlot(new SlotItemHandler(machine, PipeBlockEntity.DISTRIBUTION_SLOT, DISTRIBUTION_SLOT_X, DISTRIBUTION_SLOT_Y));
         for (int row = 0; row < 3; row++) {
             for (int col = 0; col < 9; col++) {
                 this.addSlot(new Slot(playerInventory, col + row * 9 + 9, PLAYER_INV_X + col * 18, PLAYER_INV_Y + row * 18));
@@ -101,6 +105,10 @@ public class PipeMenu extends AbstractContainerMenu {
             if (!this.moveItemStackTo(stack, PipeBlockEntity.FILTER_SLOT, PipeBlockEntity.FILTER_SLOT + 1, false)) {
                 return ItemStack.EMPTY;
             }
+        } else if (stack.getItem() instanceof DistributionCardItem) {
+            if (!this.moveItemStackTo(stack, PipeBlockEntity.DISTRIBUTION_SLOT, PipeBlockEntity.DISTRIBUTION_SLOT + 1, false)) {
+                return ItemStack.EMPTY;
+            }
         } else {
             return ItemStack.EMPTY;
         }
@@ -130,6 +138,11 @@ public class PipeMenu extends AbstractContainerMenu {
 
     public boolean isFilterActive() {
         return data.get(PipeBlockEntity.DATA_FILTER_ACTIVE) != 0;
+    }
+
+    /** Distribution mode ordinal, or -1 when no distribution card is installed in this duct. */
+    public int getDistributionMode() {
+        return data.get(PipeBlockEntity.DATA_DISTRIBUTION_MODE);
     }
 
     public int getSideMode(Direction dir) {

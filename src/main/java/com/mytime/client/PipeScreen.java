@@ -3,6 +3,7 @@ package com.mytime.client;
 import com.mytime.block.PipeBlockEntity;
 import com.mytime.block.PipeTier;
 import com.mytime.menu.PipeMenu;
+import com.mytime.util.DistributionMode;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.core.Direction;
@@ -78,14 +79,22 @@ public class PipeScreen extends AbstractContainerScreen<PipeMenu> {
                 fmt(scaled(tier.fluidPerTick(), speed)), fmt(scaled(tier.chemicalPerTick(), speed))).getString();
         graphics.drawString(this.font, line1, x + 8, y + 31, 0xFF7FE3F2, false);
         graphics.drawString(this.font, Component.translatable("gui.mytime.pipe.speed", speed, Integer.toString(Math.min(speed, PipeBlockEntity.MAX_SPEED_EXPONENT))),
-                x + 130, y + 44, 0xFFFFD479, false);
+                x + 142, y + 44, 0xFFFFD479, false);
         if (this.menu.isFilterActive()) {
-            graphics.drawString(this.font, Component.translatable("gui.mytime.pipe.filter_on"), x + 130, y + 56, 0xFF7FE3F2, false);
+            graphics.drawString(this.font, Component.translatable("gui.mytime.pipe.filter_on"), x + 142, y + 56, 0xFF7FE3F2, false);
         }
-        graphModeLine(graphics, x, y, Direction.NORTH, Direction.SOUTH, Direction.WEST, 74);
-        graphModeLine(graphics, x, y, Direction.EAST, Direction.UP, Direction.DOWN, 86);
-        graphics.drawString(this.font, Component.translatable("gui.mytime.pipe.usage1"), x + 8, y + 102, dimColor, false);
-        graphics.drawString(this.font, Component.translatable("gui.mytime.pipe.usage2"), x + 8, y + 113, dimColor, false);
+        int distributionMode = this.menu.getDistributionMode();
+        if (distributionMode >= 0) {
+            graphics.drawString(this.font, Component.translatable("gui.mytime.pipe.distribution",
+                    DistributionMode.byId(distributionMode).displayName()), x + 142, y + 68, 0xFFB9F6CA, false);
+        } else {
+            graphics.drawString(this.font, Component.translatable("gui.mytime.pipe.distribution_none"),
+                    x + 142, y + 68, 0xFF8FA3BF, false);
+        }
+        graphModeLine(graphics, x, y, Direction.NORTH, Direction.SOUTH, Direction.WEST, 82);
+        graphModeLine(graphics, x, y, Direction.EAST, Direction.UP, Direction.DOWN, 93);
+        graphics.drawString(this.font, Component.translatable("gui.mytime.pipe.usage1"), x + 8, y + 106, dimColor, false);
+        graphics.drawString(this.font, Component.translatable("gui.mytime.pipe.usage2"), x + 8, y + 117, dimColor, false);
     }
 
     private void graphModeLine(GuiGraphics graphics, int x, int y, Direction a, Direction b, Direction c, int dy) {

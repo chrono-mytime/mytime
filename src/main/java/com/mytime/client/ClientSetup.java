@@ -22,6 +22,7 @@ public final class ClientSetup {
         event.register(ModMenus.ENERGY_STORAGE.get(), EnergyStorageScreen::new);
         event.register(ModMenus.PIPE.get(), PipeScreen::new);
         event.register(ModMenus.FILTER_CARD.get(), FilterCardScreen::new);
+        event.register(ModMenus.DISTRIBUTION_CARD.get(), DistributionCardScreen::new);
     }
 
     private static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {

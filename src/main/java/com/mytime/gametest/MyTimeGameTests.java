@@ -16,12 +16,16 @@ import com.mytime.block.SolarPanelBlock;
 import com.mytime.block.SolarPanelBlockEntity;
 import com.mytime.block.WindTurbineBlockEntity;
 import com.mytime.item.UpgradeType;
+import com.mytime.menu.DistributionCardMenu;
 import com.mytime.menu.EnergyStorageMenu;
 import com.mytime.menu.GeneratorMenu;
 import com.mytime.menu.SolarPanelMenu;
+import com.mytime.menu.PipeMenu;
 import com.mytime.menu.WindTurbineMenu;
 import com.mytime.util.SideConfig;
 import com.mytime.util.SafeMath;
+import com.mytime.util.DistributionCardData;
+import com.mytime.util.DistributionMode;
 import com.mytime.util.FilterCardData;
 import com.mytime.util.WrenchDismantle;
 import net.minecraft.core.BlockPos;
@@ -37,6 +41,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
@@ -1767,6 +1772,11 @@ public final class MyTimeGameTests {
         FilterCardData.setTags(card, List.of("minecraft:planks"));
         pipe.getInventory().setStackInSlot(PipeBlockEntity.FILTER_SLOT, card);
         helper.assertTrue(pipe.getContainerData().get(PipeBlockEntity.DATA_FILTER_ACTIVE) == 1, "Installed filter card must sync as active");
+        ItemStack distCard = new ItemStack(ModItems.DISTRIBUTION_CARD.get());
+        DistributionCardData.setMode(distCard, DistributionMode.NEAREST_FIRST);
+        pipe.getInventory().setStackInSlot(PipeBlockEntity.DISTRIBUTION_SLOT, distCard);
+        helper.assertTrue(pipe.getContainerData().get(PipeBlockEntity.DATA_DISTRIBUTION_MODE) == DistributionMode.NEAREST_FIRST.id(),
+                "Installed distribution card mode must sync to the pipe menu");
 
         // Wrench: SHIFT is required; dismantling the pipe keeps modes, upgrades and filter card.
         ServerPlayer player = helper.makeMockServerPlayerInLevel();
@@ -1791,6 +1801,8 @@ public final class MyTimeGameTests {
                 "Duct speed upgrades must be recovered to the inventory");
         helper.assertTrue(countPlayerItem(player, ModItems.FILTER_CARD.get()) == 1,
                 "Duct filter card must be recovered to the inventory");
+        helper.assertTrue(countPlayerItem(player, ModItems.DISTRIBUTION_CARD.get()) == 1,
+                "Duct distribution card must be recovered to the inventory");
         BlockPos restoredPos = new BlockPos(2, 1, 5);
         player.setItemInHand(InteractionHand.MAIN_HAND, picked.copy());
         helper.placeAt(player, player.getMainHandItem(), restoredPos.below(), Direction.UP);
@@ -1803,6 +1815,8 @@ public final class MyTimeGameTests {
         helper.assertTrue(restored.getSpeedUpgradeCount() == 0, "No upgrades are kept inside the dismantled duct item");
         helper.assertTrue(restored.getInventory().getStackInSlot(PipeBlockEntity.FILTER_SLOT).isEmpty(),
                 "No filter card is kept inside the dismantled duct item");
+        helper.assertTrue(restored.getInventory().getStackInSlot(PipeBlockEntity.DISTRIBUTION_SLOT).isEmpty(),
+                "No distribution card is kept inside the dismantled duct item");
         helper.succeed();
     }
 
@@ -1822,6 +1836,9 @@ public final class MyTimeGameTests {
         ItemStack filterCard = new ItemStack(ModItems.FILTER_CARD.get());
         FilterCardData.setTags(filterCard, List.of("minecraft:planks"));
         first.getInventory().setStackInSlot(PipeBlockEntity.FILTER_SLOT, filterCard);
+        ItemStack distributionCard = new ItemStack(ModItems.DISTRIBUTION_CARD.get());
+        DistributionCardData.setMode(distributionCard, DistributionMode.FARTHEST_FIRST);
+        first.getInventory().setStackInSlot(PipeBlockEntity.DISTRIBUTION_SLOT, distributionCard);
 
         // Sanity: wrong target tier does nothing.
         helper.assertTrue(PipeBlockEntity.upgradeNetwork(level, helper.absolutePos(new BlockPos(1, 1, 1)), 3) == 0,
@@ -1856,6 +1873,241 @@ public final class MyTimeGameTests {
         helper.assertTrue(upgradedFirst.getSpeedUpgradeCount() == 2, "Duct speed upgrades must survive tier upgrade");
         helper.assertTrue(FilterCardData.hasFilter(upgradedFirst.getInventory().getStackInSlot(PipeBlockEntity.FILTER_SLOT)),
                 "Duct filter card must survive tier upgrade");
+        helper.assertTrue(upgradedFirst.getLocalDistributionMode() == DistributionMode.FARTHEST_FIRST,
+                "Duct distribution card and its mode must survive tier upgrade");
+        helper.succeed();
+    }
+
+    @GameTest(templateNamespace = "mytime", template = "empty", timeoutTicks = 100)
+    public static void distributionCardMenuAndPipeSlot(GameTestHelper helper) {
+        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.DISTRIBUTION_CARD.get()));
+        DistributionCardMenu menu = new DistributionCardMenu(0, player.getInventory(), InteractionHand.MAIN_HAND);
+        helper.assertTrue(menu.getMode() == DistributionMode.ROUND_ROBIN,
+                "Distribution card should default to round robin");
+        for (DistributionMode mode : DistributionMode.values()) {
+            helper.assertTrue(menu.clickMenuButton(player, mode.id()),
+                    "Distribution button " + mode.id() + " must be handled");
+            helper.assertTrue(DistributionCardData.getMode(player.getMainHandItem()) == mode,
+                    "Client/server click must update the card mode to " + mode);
+            helper.assertTrue(menu.getMode() == mode, "Menu mode data must update after clicking " + mode);
+        }
+        int before = menu.getMode().id();
+        helper.assertFalse(menu.clickMenuButton(player, -1), "Negative distribution button id must be rejected");
+        helper.assertFalse(menu.clickMenuButton(player, 4), "Out-of-range distribution button id must be rejected");
+        helper.assertTrue(menu.getMode().id() == before, "Rejected buttons must not change the distribution mode");
+
+        var pass = player.getMainHandItem().getItem().use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
+        helper.assertTrue(pass.getResult() == InteractionResult.PASS,
+                "Normal right-click must not open the distribution card GUI; SHIFT is required");
+
+        BlockPos pos = new BlockPos(2, 1, 2);
+        helper.setBlock(pos, ModBlocks.PIPE_T1.get());
+        PipeBlockEntity pipe = helper.getBlockEntity(pos);
+        ItemStack slotCard = new ItemStack(ModItems.DISTRIBUTION_CARD.get());
+        DistributionCardData.setMode(slotCard, DistributionMode.NEAREST_FIRST);
+        pipe.getInventory().setStackInSlot(PipeBlockEntity.DISTRIBUTION_SLOT, slotCard);
+        helper.assertTrue(pipe.getLocalDistributionMode() == DistributionMode.NEAREST_FIRST,
+                "Distribution card in the dedicated duct slot must expose its mode");
+        helper.assertTrue(pipe.getContainerData().get(PipeBlockEntity.DATA_DISTRIBUTION_MODE) == DistributionMode.NEAREST_FIRST.id(),
+                "Duct container data must sync the installed distribution mode");
+        helper.assertTrue(pipe.getInventory().getSlotLimit(PipeBlockEntity.DISTRIBUTION_SLOT) == 1,
+                "Distribution card slot must hold exactly one card");
+        PipeMenu pipeMenu = new PipeMenu(0, player.getInventory(), pipe);
+        helper.assertTrue(pipeMenu.getDistributionMode() == DistributionMode.NEAREST_FIRST.id(),
+                "Pipe menu must expose the installed distribution mode");
+        helper.assertTrue(pipeMenu.slots.size() == PipeBlockEntity.SLOT_COUNT + 36,
+                "Pipe menu must contain the new distribution card slot");
+        ItemStack rejected = pipe.getInventory().insertItem(PipeBlockEntity.FILTER_SLOT,
+                new ItemStack(ModItems.DISTRIBUTION_CARD.get()), false);
+        helper.assertTrue(rejected.getCount() == 1 && pipe.getInventory().getStackInSlot(PipeBlockEntity.FILTER_SLOT).isEmpty(),
+                "Filter slot must not accept a distribution card");
+        helper.succeed();
+    }
+
+    @GameTest(templateNamespace = "mytime", template = "empty", timeoutTicks = 100)
+    public static void oldPipeFiveSlotInventoryMigrates(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(2, 1, 2);
+        ItemStack pipeItem = new ItemStack(ModItems.PIPE_T1.get());
+        CompoundTag inv = new CompoundTag();
+        inv.putInt("Size", 5);
+        ListTag items = new ListTag();
+        items.add(stackTag(4, "mytime:filter_card", 1));
+        inv.put("Items", items);
+        CompoundTag tag = new CompoundTag();
+        tag.put("Inventory", inv);
+        BlockItem.setBlockEntityData(pipeItem, ModBlockEntities.PIPE.get(), tag);
+        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        player.setItemInHand(InteractionHand.MAIN_HAND, pipeItem);
+        helper.placeAt(player, player.getMainHandItem(), pos.below(), Direction.UP);
+        PipeBlockEntity pipe = helper.getBlockEntity(pos);
+        helper.assertTrue(pipe != null, "Old 5-slot pipe inventory save must still load");
+        helper.assertTrue(pipe.getInventory().getSlots() == PipeBlockEntity.SLOT_COUNT,
+                "Old inventory must migrate to the current 6 slots, got " + pipe.getInventory().getSlots());
+        helper.assertTrue(pipe.getInventory().getStackInSlot(PipeBlockEntity.DISTRIBUTION_SLOT).isEmpty(),
+                "New distribution slot must start empty after migration");
+        helper.assertTrue(pipe.getInventory().getStackInSlot(PipeBlockEntity.FILTER_SLOT).is(ModItems.FILTER_CARD.get()),
+                "Old filter card slot must survive migration");
+        helper.succeed();
+    }
+
+    private static BlockPos[] placeItemDistributionRow(GameTestHelper helper, int z) {
+        BlockPos input = new BlockPos(2, 1, z);
+        BlockPos pipe0Pos = new BlockPos(3, 1, z);
+        BlockPos pipe1Pos = new BlockPos(4, 1, z);
+        BlockPos nearPos = new BlockPos(3, 1, z + 1);
+        BlockPos farPos = new BlockPos(5, 1, z);
+        helper.setBlock(input, Blocks.CHEST);
+        helper.setBlock(pipe0Pos, ModBlocks.PIPE_T1.get());
+        helper.setBlock(pipe1Pos, ModBlocks.PIPE_T1.get());
+        helper.setBlock(nearPos, Blocks.CHEST);
+        helper.setBlock(farPos, Blocks.CHEST);
+        PipeBlockEntity pipe0 = helper.getBlockEntity(pipe0Pos);
+        PipeBlockEntity pipe1 = helper.getBlockEntity(pipe1Pos);
+        for (Direction dir : Direction.values()) {
+            pipe0.setSideMode(dir, PipeBlockEntity.MODE_NONE);
+            pipe1.setSideMode(dir, PipeBlockEntity.MODE_NONE);
+        }
+        pipe0.setSideMode(Direction.WEST, PipeBlockEntity.MODE_INPUT);
+        pipe0.setSideMode(Direction.SOUTH, PipeBlockEntity.MODE_OUTPUT);
+        pipe1.setSideMode(Direction.EAST, PipeBlockEntity.MODE_OUTPUT);
+        return new BlockPos[]{input, pipe0Pos, pipe1Pos, nearPos, farPos};
+    }
+
+    private static void installDistributionMode(GameTestHelper helper, BlockPos pipePos, DistributionMode mode) {
+        PipeBlockEntity pipe = helper.getBlockEntity(pipePos);
+        ItemStack card = new ItemStack(ModItems.DISTRIBUTION_CARD.get());
+        DistributionCardData.setMode(card, mode);
+        pipe.getInventory().setStackInSlot(PipeBlockEntity.DISTRIBUTION_SLOT, card);
+        PipeBlockEntity.invalidateNetwork(helper.getLevel());
+    }
+
+    private static void tickPipe(GameTestHelper helper, BlockPos pipePos) {
+        PipeBlockEntity pipe = helper.getBlockEntity(pipePos);
+        PipeBlockEntity.invalidateNetwork(helper.getLevel());
+        PipeBlockEntity.serverTick(helper.getLevel(), helper.absolutePos(pipePos),
+                helper.getBlockState(pipePos), pipe);
+    }
+
+    private static int countChestItem(GameTestHelper helper, BlockPos chestPos, Item item) {
+        IItemHandler handler = helper.getLevel().getCapability(Capabilities.ItemHandler.BLOCK,
+                helper.absolutePos(chestPos), Direction.NORTH);
+        return handler == null ? -1 : countItem(handler, item);
+    }
+
+    @GameTest(templateNamespace = "mytime", template = "empty", timeoutTicks = 100)
+    public static void pipeDistributionNearestFarthestAndRandom(GameTestHelper helper) {
+        BlockPos[] nearRow = placeItemDistributionRow(helper, 2);
+        ChestBlockEntity nearInput = helper.getBlockEntity(nearRow[0]);
+        nearInput.setItem(0, new ItemStack(Items.STONE, 8));
+        installDistributionMode(helper, nearRow[1], DistributionMode.NEAREST_FIRST);
+        tickPipe(helper, nearRow[1]);
+        helper.assertTrue(countChestItem(helper, nearRow[3], Items.STONE) == 8,
+                "NEAREST_FIRST must send the whole tick budget to the nearer output");
+        helper.assertTrue(countChestItem(helper, nearRow[4], Items.STONE) == 0,
+                "NEAREST_FIRST must leave the farther output empty while the nearer one has room");
+
+        BlockPos[] farRow = placeItemDistributionRow(helper, 4);
+        ChestBlockEntity farInput = helper.getBlockEntity(farRow[0]);
+        farInput.setItem(0, new ItemStack(Items.STONE, 8));
+        installDistributionMode(helper, farRow[1], DistributionMode.FARTHEST_FIRST);
+        tickPipe(helper, farRow[1]);
+        helper.assertTrue(countChestItem(helper, farRow[4], Items.STONE) == 8,
+                "FARTHEST_FIRST must send the whole tick budget to the farther output");
+        helper.assertTrue(countChestItem(helper, farRow[3], Items.STONE) == 0,
+                "FARTHEST_FIRST must leave the nearer output empty while the farther one has room");
+
+        BlockPos[] randomRow = placeItemDistributionRow(helper, 6);
+        ChestBlockEntity randomInput = helper.getBlockEntity(randomRow[0]);
+        installDistributionMode(helper, randomRow[1], DistributionMode.RANDOM);
+        for (int i = 0; i < 24; i++) {
+            randomInput.setItem(0, new ItemStack(Items.STONE, 8));
+            tickPipe(helper, randomRow[1]);
+        }
+        int nearRandom = countChestItem(helper, randomRow[3], Items.STONE);
+        int farRandom = countChestItem(helper, randomRow[4], Items.STONE);
+        helper.assertTrue(nearRandom > 0 && farRandom > 0,
+                "RANDOM must eventually send items to both outputs, got near=" + nearRandom + " far=" + farRandom);
+        helper.assertTrue(nearRandom + farRandom == 24 * 8,
+                "RANDOM must preserve every item across outputs");
+        helper.succeed();
+    }
+
+    @GameTest(templateNamespace = "mytime", template = "empty", timeoutTicks = 100)
+    public static void pipeDistributionRoundRobin(GameTestHelper helper) {
+        BlockPos[] row = placeItemDistributionRow(helper, 2);
+        ChestBlockEntity input = helper.getBlockEntity(row[0]);
+        installDistributionMode(helper, row[1], DistributionMode.ROUND_ROBIN);
+        input.setItem(0, new ItemStack(Items.STONE, 5));
+        tickPipe(helper, row[1]);
+        int near1 = countChestItem(helper, row[3], Items.STONE);
+        int far1 = countChestItem(helper, row[4], Items.STONE);
+        helper.assertTrue(near1 == 3 && far1 == 2,
+                "ROUND_ROBIN must alternate items starting at the nearer output, got near=" + near1 + " far=" + far1);
+        input.setItem(0, new ItemStack(Items.STONE, 5));
+        tickPipe(helper, row[1]);
+        int near2 = countChestItem(helper, row[3], Items.STONE);
+        int far2 = countChestItem(helper, row[4], Items.STONE);
+        helper.assertTrue(near2 == 5 && far2 == 5,
+                "ROUND_ROBIN must continue from the stored cursor on the next tick, got near=" + near2 + " far=" + far2);
+        helper.succeed();
+    }
+
+    @GameTest(templateNamespace = "mytime", template = "empty", timeoutTicks = 100)
+    public static void pipeDistributionEnergyRoundRobin(GameTestHelper helper) {
+        BlockPos src = new BlockPos(2, 1, 2);
+        BlockPos pipePos = new BlockPos(3, 1, 2);
+        BlockPos outA = new BlockPos(4, 1, 2);
+        BlockPos outB = new BlockPos(3, 1, 3);
+        helper.setBlock(src, ModBlocks.ENERGY_STORAGE.get());
+        helper.setBlock(pipePos, ModBlocks.PIPE_T1.get());
+        helper.setBlock(outA, ModBlocks.ENERGY_STORAGE.get());
+        helper.setBlock(outB, ModBlocks.ENERGY_STORAGE.get());
+        EnergyStorageBlockEntity srcStorage = helper.getBlockEntity(src);
+        EnergyStorageBlockEntity outStorageA = helper.getBlockEntity(outA);
+        EnergyStorageBlockEntity outStorageB = helper.getBlockEntity(outB);
+        srcStorage.getLongEnergyStorage(null).receiveEnergy(1000L, false);
+        PipeBlockEntity pipe = helper.getBlockEntity(pipePos);
+        for (Direction dir : Direction.values()) {
+            pipe.setSideMode(dir, PipeBlockEntity.MODE_NONE);
+        }
+        pipe.setSideMode(Direction.WEST, PipeBlockEntity.MODE_INPUT);
+        pipe.setSideMode(Direction.EAST, PipeBlockEntity.MODE_OUTPUT);
+        pipe.setSideMode(Direction.SOUTH, PipeBlockEntity.MODE_OUTPUT);
+        installDistributionMode(helper, pipePos, DistributionMode.ROUND_ROBIN);
+        tickPipe(helper, pipePos);
+        helper.assertTrue(outStorageA.getOwnEnergy() == 500L && outStorageB.getOwnEnergy() == 500L,
+                "Energy ROUND_ROBIN must split 1000 FE as 500/500, got " + outStorageA.getOwnEnergy()
+                        + "/" + outStorageB.getOwnEnergy());
+        helper.succeed();
+    }
+
+    @GameTest(templateNamespace = "mytime", template = "empty", timeoutTicks = 100)
+    public static void pipeDistributionFluidRoundRobin(GameTestHelper helper) {
+        BlockPos fluidSrc = new BlockPos(2, 1, 2);
+        BlockPos fluidPipePos = new BlockPos(3, 1, 2);
+        BlockPos fluidOutA = new BlockPos(4, 1, 2);
+        BlockPos fluidOutB = new BlockPos(3, 1, 3);
+        helper.setBlock(fluidSrc, ModBlocks.GENERATOR_T1.get());
+        helper.setBlock(fluidPipePos, ModBlocks.PIPE_T1.get());
+        helper.setBlock(fluidOutA, ModBlocks.GENERATOR_T1.get());
+        helper.setBlock(fluidOutB, ModBlocks.GENERATOR_T1.get());
+        GeneratorBlockEntity fluidSource = helper.getBlockEntity(fluidSrc);
+        GeneratorBlockEntity fluidA = helper.getBlockEntity(fluidOutA);
+        GeneratorBlockEntity fluidB = helper.getBlockEntity(fluidOutB);
+        fluidSource.getFluidTank().setFluid(new FluidStack(Fluids.LAVA, 1000));
+        PipeBlockEntity fluidPipe = helper.getBlockEntity(fluidPipePos);
+        for (Direction dir : Direction.values()) {
+            fluidPipe.setSideMode(dir, PipeBlockEntity.MODE_NONE);
+        }
+        fluidPipe.setSideMode(Direction.WEST, PipeBlockEntity.MODE_INPUT);
+        fluidPipe.setSideMode(Direction.EAST, PipeBlockEntity.MODE_OUTPUT);
+        fluidPipe.setSideMode(Direction.SOUTH, PipeBlockEntity.MODE_OUTPUT);
+        installDistributionMode(helper, fluidPipePos, DistributionMode.ROUND_ROBIN);
+        tickPipe(helper, fluidPipePos);
+        helper.assertTrue(fluidA.getFluidTank().getFluidAmount() == 500 && fluidB.getFluidTank().getFluidAmount() == 500,
+                "Fluid ROUND_ROBIN must split 1000 mB as 500/500, got " + fluidA.getFluidTank().getFluidAmount()
+                        + "/" + fluidB.getFluidTank().getFluidAmount());
         helper.succeed();
     }
 
@@ -1967,7 +2219,7 @@ public final class MyTimeGameTests {
                 "upgrade_wind_turbine_tier2", "upgrade_wind_turbine_tier3", "upgrade_wind_turbine_tier4", "upgrade_wind_turbine_tier5",
                 "upgrade_solar_panel_tier2", "upgrade_solar_panel_tier3", "upgrade_solar_panel_tier4", "upgrade_solar_panel_tier5",
                 "upgrade_energy_storage_tier2", "upgrade_energy_storage_tier3", "upgrade_energy_storage_tier4", "upgrade_energy_storage_tier5",
-                "pipe_tier1", "filter_card",
+                "pipe_tier1", "filter_card", "distribution_card",
                 "upgrade_pipe_tier2", "upgrade_pipe_tier3", "upgrade_pipe_tier4", "upgrade_pipe_tier5"
         };
         for (String name : expected) {
